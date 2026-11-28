@@ -231,7 +231,7 @@
     <string name="rear_wallpaper_badge_schedule_off">Автосмена выключена</string>
     <string name="rear_wallpaper_badge_interval">Интервал: %1$s</string>
     <string name="rear_wallpaper_badge_in_schedule">В списке смены</string>
-    <string name="rear_wallpaper_badge_unavailable">Недоступно</string>
+    <string name="rear_wallpaper_badge_unavailable">Ситуация хуёвая</string>
     <string name="rear_wallpaper_badge_sub_type">Тип: %1$s</string>
     <string name="rear_wallpaper_badge_editable">Можно редактировать</string>
     <string name="rear_wallpaper_badge_third_parties">Сторонние</string>
@@ -536,8 +536,10 @@
     <string name="quick_stop_success">%1$s остановлен</string>
     <string name="quick_stop_failed">Не удалось остановить %1$s</string>
     <string name="enable_misc_unlock_gms">Снять ограничения GMS в китайской прошивке</string>
+    <string name="enable_misc_top_resumed_fix">Исправление подсказок в адресной строке Chrome (эксперимент)</string>
+    <string name="enable_misc_top_resumed_fix_desc">Возвращает проёбанные тайм-ауты для того, что щас в топе и на виду (top-resumed) в Хуёми HuesOS. Может затормозить передачу руля, когда всё пойдёт по пизде. После смены крутилки — ребутай без лишнего базара</string>
     <string name="category_misc">Прочая хуета</string>
-    <string name="category_misc_desc">Параметры, не связанные с задним экраном</string>
+    <string name="category_misc_desc">Крутилки, которые хуй пойми для чего сделали</string>
     <string name="category_weather">Погода</string>
     <string name="category_weather_desc">Настройка анимации погоды и её отображения</string>
     <string name="weather_device_level">Уровень качества анимации</string>
@@ -813,7 +815,7 @@
     <string name="oobe_skip">Пропустить настройку</string>
     <string name="oobe_previous">Назад</string>
     <string name="oobe_next">Далее</string>
-    <string name="oobe_continue">Продолжить</string>
+    <string name="oobe_continue">Забить хуй</string>
     <string name="oobe_welcome_title">Добро пожаловать в REAREye</string>
     <string name="oobe_welcome_summary">REAREye позволяет управлять карточками, приложениями, компонентами и обоями на заднем экране. Сейчас вы познакомитесь с несколькими основными функциями.</string>
     <string name="oobe_disclaimer_title">Перед началом</string>
