@@ -76,13 +76,13 @@
     <string name="config_more_apps_runtime_title">Проги и суета</string>
     <string name="config_more_apps_runtime_desc">Старт прог, их движуха под прикрытием, экран в блоке, рамки дисплея и как их полапать</string>
     <string name="config_more_notifications_route_title">Доносы и стрелки</string>
-    <string name="config_more_notifications_route_desc">Маршрутизация уведомлений к компонентам заднего экрана и параметры их отображения</string>
+    <string name="config_more_notifications_route_desc">Пересылка доносов в задний экран и их показ сзади</string>
     <string name="config_more_music_lyrics_title">Музло и тексты для караоке</string>
-    <string name="config_more_music_lyrics_desc">Управление музыкой, источники текстов песен, отображения и совместимость</string>
+    <string name="config_more_music_lyrics_desc">Менеджент попсни, тексты хуй пойми откуда, вывод на зад и проверка на родство</string>
     <string name="config_more_video_wallpaper_title">Видеообои</string>
-    <string name="config_more_video_wallpaper_desc">Зацикливание видеообоев, положение воспроизведения, звук и громкость</string>
-    <string name="config_more_unlock_limits_title">Лимиты и разблокировка</string>
-    <string name="config_more_unlock_limits_desc">Снятие лимитов на приложений, видеообои, шаблоны и системные возможности</string>
+    <string name="config_more_video_wallpaper_desc">Пустить видеообои по кругу, в каких местах крутить и чтобы не орало</string>
+    <string name="config_more_unlock_limits_title">Побег от тоталитаризма</string>
+    <string name="config_more_unlock_limits_desc">Послать нахуй всякие лимиты на приложения, видеообои, шаблоны и системы - да будет Анархия!</string>
     <string name="config_more_gallery_weather_title">Галерея и погода</string>
     <string name="config_more_gallery_weather_desc">Улучшение галереи, бэкап, создание контента и эффекты погоды</string>
     <string name="config_more_reareye_settings_title">Крутилки REAREye</string>
@@ -536,7 +536,7 @@
     <string name="quick_stop_success">%1$s остановлен</string>
     <string name="quick_stop_failed">Не удалось остановить %1$s</string>
     <string name="enable_misc_unlock_gms">Снять ограничения GMS в китайской прошивке</string>
-    <string name="category_misc">Прочее</string>
+    <string name="category_misc">Прочая хуета</string>
     <string name="category_misc_desc">Параметры, не связанные с задним экраном</string>
     <string name="category_weather">Погода</string>
     <string name="category_weather_desc">Настройка анимации погоды и её отображения</string>
