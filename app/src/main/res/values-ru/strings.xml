@@ -73,9 +73,9 @@
     <string name="config_tab_components">Компоненты</string>
     <string name="config_tab_wallpapers">Обои</string>
     <string name="config_tab_more">Прочая хуйня</string>
-    <string name="config_more_apps_runtime_title">Приложения и работа</string>
-    <string name="config_more_apps_runtime_desc">Запуск приложений, работа в фоне, блокировка экрана, границы отображения и взаимодействия</string>
-    <string name="config_more_notifications_route_title">Уведомления и маршрутизация</string>
+    <string name="config_more_apps_runtime_title">Проги и суета</string>
+    <string name="config_more_apps_runtime_desc">Старт прог, их движуха под прикрытием, экран в блоке, рамки дисплея и как их полапать</string>
+    <string name="config_more_notifications_route_title">Доносы и стрелки</string>
     <string name="config_more_notifications_route_desc">Маршрутизация уведомлений к компонентам заднего экрана и параметры их отображения</string>
     <string name="config_more_music_lyrics_title">Музло и тексты для караоке</string>
     <string name="config_more_music_lyrics_desc">Управление музыкой, источники текстов песен, отображения и совместимость</string>
@@ -775,8 +775,8 @@
     <string name="rear_widget_app_name_updated">Название карточки приложения обновлено</string>
     <string name="rear_widget_app_order_updated">Порядок карточек приложений обновлён</string>
     <string name="rear_widget_app_operation_failed">Не удалось выполнить действие с карточкой приложения</string>
-    <string name="config_more_scripts_title">Управление скриптами</string>
-    <string name="config_more_scripts_desc">Управление проектами Lua-скриптов, провайдерами, запуском и отладкой</string>
+    <string name="config_more_scripts_title">REAREye. Скрипты. Победа</string>
+    <string name="config_more_scripts_desc">Править Lua-строчками, провайдерами и погоня за багами</string>
     <string name="script_management_title">Управление скриптами</string>
     <string name="script_new">Создать скрипт</string>
     <string name="script_new_project">Создать проект скрипта</string>
