@@ -72,7 +72,7 @@
     <string name="config_tab_cards">Карточки</string>
     <string name="config_tab_components">Компоненты</string>
     <string name="config_tab_wallpapers">Обои</string>
-    <string name="config_tab_more">Ещё</string>
+    <string name="config_tab_more">Прочая хуйня</string>
     <string name="config_more_apps_runtime_title">Приложения и работа</string>
     <string name="config_more_apps_runtime_desc">Запуск приложений, работа в фоне, блокировка экрана, границы отображения и взаимодействия</string>
     <string name="config_more_notifications_route_title">Уведомления и маршрутизация</string>
@@ -85,7 +85,7 @@
     <string name="config_more_unlock_limits_desc">Снятие лимитов на приложений, видеообои, шаблоны и системные возможности</string>
     <string name="config_more_gallery_weather_title">Галерея и погода</string>
     <string name="config_more_gallery_weather_desc">Улучшение галереи, бэкап, создание контента и эффекты погоды</string>
-    <string name="config_more_reareye_settings_title">Настройки REAREye</string>
+    <string name="config_more_reareye_settings_title">Крутилки REAREye</string>
     <string name="config_more_reareye_settings_desc">Интерфейс, навигация, магазин компонентов, ярлык на раб. столе и отладка</string>
     <string name="config_more_search">Поиск</string>
     <string name="config_more_search_hint">Введите название настройки</string>
@@ -871,12 +871,15 @@
     <!-- Mary agent landing page -->
     <string name="mary_title">Мария</string>
     <string name="mary_greeting">Приветик, я - Мария</string>
-    <string name="mary_greeting_subtitle">Прости котик, тела у меня нет, но... могу рассказать тебе что-нибудь про твой задний экран UwU</string>
+    <string name="mary_greeting_subtitle">Прости котик, переспать с тобой не смогу, но... могу рассказать тебе что-нибудь про твой задний экран UwU</string>
+    <string name="mary_input_hint">Помурчи мне в гс...</string>
     <!-- Mary agent settings -->
     <string name="mary_settings_title">Вход в Марию</string>
     <string name="mary_settings_prompt_summary">Приказы, которым Мария подчиняется</string>
 
     <string name="mary_provider_endpoint_desc">Добавьте сегмент версии API — обычно это /v1. К нему Мария присоединяет /chat/completions.</string>
+    <string name="mary_behaviour_auto_read">Запустить инструменты, работающие в режиме чтения без запроса</string>
+    <string name="mary_behaviour_auto_read_desc">Инструменты, которые только считывают конфигурацию, запускаются сразу. Любые действия, изменяющие данные, всегда требуют предварительного подтверждения.</string>
     <string name="mary_approval_body">Дать добро Марии на запуск %1$s</string>
     <string name="mary_sidebar_title">Меню базара с Марией</string>
     </resources>
