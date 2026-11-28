@@ -3,6 +3,7 @@
     <string name="mary_markdown_code">Код</string>
     <string name="mary_markdown_image_loading">Загрузка изображения...</string>
     <string name="mary_markdown_image_error">Не удалось загрузить изображение</string>
+    <string name="mary_markdown_image_blocked">Поддерживаются изображения типа HTTP(S)</string>
     <string name="mary_confirmation_permissions">Разрешения</string>
     <string name="app_name">REAREye</string>
     <string name="xposed_desc">За тобой всегда кто-то наблюдает с обратной стороны</string>
@@ -29,6 +30,7 @@
     <string name="preset_pack_invalid_title">Пресет требует исправления</string>
     <string name="preset_pack_invalid_summary">Проверка пресета не пройдена</string>
     <string name="preset_pack_dialog_summary">Скачивание, импорт, проверка и замена пресетов</string>
+    <string name="preset_sheet_github">Получить обнову с GitHub</string>
     <string name="navigation_quick_component_manager">Управление виджетами</string>
     <string name="navigation_quick_card_manager">Управление карточками</string>
     <string name="navigation_quick_lyrics_manager">Управление текстами песен</string>
@@ -71,7 +73,7 @@
     <string name="config_more_apps_runtime_desc">Запуск приложений, работа в фоне, блокировка экрана, границы отображения и взаимодействия</string>
     <string name="config_more_notifications_route_title">Уведомления и маршрутизация</string>
     <string name="config_more_notifications_route_desc">Маршрутизация уведомлений к компонентам заднего экрана и параметры их отображения</string>
-    <string name="config_more_music_lyrics_title">Музыка и тексты песен</string>
+    <string name="config_more_music_lyrics_title">Музло и тексты для караоке</string>
     <string name="config_more_music_lyrics_desc">Управление музыкой, источники текстов песен, отображения и совместимость</string>
     <string name="config_more_video_wallpaper_title">Видеообои</string>
     <string name="config_more_video_wallpaper_desc">Зацикливание видеообоев, положение воспроизведения, звук и громкость</string>
@@ -525,7 +527,7 @@
     <string name="version_codename_label">Кодовое имя версии</string>
     <string name="quick_stop_subscreencenter">Отпиздить Задний экран</string>
     <string name="quick_stop_thememanager">Отхуячить Менеджер Тем</string>
-    <string name="quick_stop_personalassistant">Перекрыть Smart Ассистента</string>
+    <string name="quick_stop_personalassistant">Въебать по Smart Assistant-у</string>
     <string name="category_personalassistant">Интеллектуальный помощник</string>
     <string name="quick_stop_success">%1$s остановлен</string>
     <string name="quick_stop_failed">Не удалось остановить %1$s</string>
