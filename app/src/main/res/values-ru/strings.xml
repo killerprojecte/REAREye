@@ -5,6 +5,7 @@
     <string name="mary_markdown_image_error">Не удалось загрузить изображение</string>
     <string name="mary_markdown_image_blocked">Поддерживаются изображения типа HTTP(S)</string>
     <string name="mary_confirmation_permissions">Разрешения</string>
+    <string name="mary_chat_approval_title">Как следует одобрять действия Марии\?</string>
     <string name="app_name">REAREye</string>
     <string name="xposed_desc">За тобой всегда кто-то наблюдает с обратной стороны</string>
     <string name="status_card">Cтатус</string>
@@ -31,6 +32,7 @@
     <string name="preset_pack_invalid_summary">Проверка пресета не пройдена</string>
     <string name="preset_pack_dialog_summary">Скачивание, импорт, проверка и замена пресетов</string>
     <string name="preset_sheet_github">Получить обнову с GitHub</string>
+    <string name="preset_sheet_no_release">Проверьте GitHub на наличие версий пакета ресурсов.</string>
     <string name="navigation_quick_component_manager">Управление виджетами</string>
     <string name="navigation_quick_card_manager">Управление карточками</string>
     <string name="navigation_quick_lyrics_manager">Управление текстами песен</string>
@@ -640,7 +642,7 @@
     <string name="subcategory_lyrics_desc">Управление настройками текстов песен</string>
     <string name="credits_docs">Документация</string>
     <string name="credits_docs_desc">Руководства и ответы на частые вопросы</string>
-    <string name="credits_contributors_title">Благодарности</string>
+    <string name="credits_contributors_title">Благодарности, а я где в списке блять\?\?\?</string>
     <string name="credits_contributors_desc">Список участников разработки, тестирования и поддержки проекта</string>
     <string name="credits_contributors_loading">Загрузка списка участников…</string>
     <string name="credits_contributors_load_failed">Не удалось загрузить список участников. Попробуйте позже</string>
@@ -864,4 +866,14 @@
     <string name="guide_demo_wallpaper_result">В настоящем списке обоев пример отмечен как текущий. При обычном использовании здесь можно применять обои или добавлять их в список автоматической смены. После выхода из руководства демонстрационные данные не сохранятся.</string>
     <string name="guide_demo_try_action">Выполните действие в подсвеченной области</string>
 
+    <!-- Mary agent landing page -->
+    <string name="mary_title">Мария</string>
+    <string name="mary_greeting">Приветик, я - Мария</string>
+    <!-- Mary agent settings -->
+    <string name="mary_settings_title">Вход в Марию</string>
+    <string name="mary_settings_prompt_summary">Приказы, которым Мария подчиняется</string>
+
+    <string name="mary_provider_endpoint_desc">Добавьте сегмент версии API — обычно это /v1. К нему Мария присоединяет /chat/completions.</string>
+    <string name="mary_approval_body">Дать добро Марии на запуск %1$s</string>
+    <string name="mary_sidebar_title">Меню базара с Марией</string>
     </resources>
