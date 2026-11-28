@@ -5,6 +5,8 @@
     <string name="mary_markdown_image_error">Не удалось загрузить изображение</string>
     <string name="mary_markdown_image_blocked">Поддерживаются изображения типа HTTP(S)</string>
     <string name="mary_confirmation_permissions">Разрешения</string>
+    <string name="mary_mode_ask">Запросить одобрение</string>
+    <string name="mary_mode_ask_summary">Всегда спрашивай если до запуска тулзы</string>
     <string name="mary_chat_approval_title">Как следует одобрять действия Марии\?</string>
     <string name="app_name">REAREye</string>
     <string name="xposed_desc">За тобой всегда кто-то наблюдает с обратной стороны</string>
@@ -504,7 +506,7 @@
     <string name="rear_store_repository_missing">Информация о репозитории отсутствует</string>
     <string name="rear_store_author_card_title">Автор</string>
     <string name="home_status_channel">Канал</string>
-    <string name="home_status_working">Работает</string>
+    <string name="home_status_working">Ахуеть, оно работает!!!</string>
     <string name="home_status_inactive">Не активирован</string>
     <string name="home_status_service_unavailable">Служба фреймворка недоступна</string>
     <string name="home_status_scope_not_authorized">Область действия не разрешена</string>
@@ -869,6 +871,7 @@
     <!-- Mary agent landing page -->
     <string name="mary_title">Мария</string>
     <string name="mary_greeting">Приветик, я - Мария</string>
+    <string name="mary_greeting_subtitle">Прости котик, тела у меня нет, но... могу рассказать тебе что-нибудь про твой задний экран UwU</string>
     <!-- Mary agent settings -->
     <string name="mary_settings_title">Вход в Марию</string>
     <string name="mary_settings_prompt_summary">Приказы, которым Мария подчиняется</string>
