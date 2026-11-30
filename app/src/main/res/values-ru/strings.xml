@@ -3,7 +3,13 @@
     <string name="mary_markdown_code">Код</string>
     <string name="mary_markdown_image_loading">Загрузка изображения...</string>
     <string name="mary_markdown_image_error">Не удалось загрузить изображение</string>
+    <string name="mary_markdown_image_blocked">Поддерживаются изображения типа HTTP(S)</string>
     <string name="mary_confirmation_permissions">Разрешения</string>
+    <string name="mary_tool_question_title">Вопрос</string>
+    <string name="mary_tool_waiting_answer">Ожидание ответа</string>
+    <string name="mary_mode_ask">Запросить одобрение</string>
+    <string name="mary_mode_ask_summary">Всегда спрашивай если до запуска тулзы</string>
+    <string name="mary_chat_approval_title">Как следует одобрять действия Мариянны\?</string>
     <string name="app_name">REAREye</string>
     <string name="xposed_desc">За тобой всегда кто-то наблюдает с обратной стороны</string>
     <string name="status_card">Cтатус</string>
@@ -29,6 +35,10 @@
     <string name="preset_pack_invalid_title">Пресет требует исправления</string>
     <string name="preset_pack_invalid_summary">Проверка пресета не пройдена</string>
     <string name="preset_pack_dialog_summary">Скачивание, импорт, проверка и замена пресетов</string>
+    <string name="preset_sheet_github">Получить обнову с GitHub</string>
+    <string name="preset_sheet_applying">Применение...</string>
+    <string name="preset_sheet_no_release">Проверьте GitHub на наличие версий пакета ресурсов.</string>
+    <string name="preset_sheet_apply_short">Применить</string>
     <string name="navigation_quick_component_manager">Управление виджетами</string>
     <string name="navigation_quick_card_manager">Управление карточками</string>
     <string name="navigation_quick_lyrics_manager">Управление текстами песен</string>
@@ -66,20 +76,20 @@
     <string name="config_tab_cards">Карточки</string>
     <string name="config_tab_components">Компоненты</string>
     <string name="config_tab_wallpapers">Обои</string>
-    <string name="config_tab_more">Ещё</string>
-    <string name="config_more_apps_runtime_title">Приложения и работа</string>
-    <string name="config_more_apps_runtime_desc">Запуск приложений, работа в фоне, блокировка экрана, границы отображения и взаимодействия</string>
-    <string name="config_more_notifications_route_title">Уведомления и маршрутизация</string>
-    <string name="config_more_notifications_route_desc">Маршрутизация уведомлений к компонентам заднего экрана и параметры их отображения</string>
-    <string name="config_more_music_lyrics_title">Музыка и тексты песен</string>
-    <string name="config_more_music_lyrics_desc">Управление музыкой, источники текстов песен, отображения и совместимость</string>
+    <string name="config_tab_more">Прочая хуйня</string>
+    <string name="config_more_apps_runtime_title">Проги и суета</string>
+    <string name="config_more_apps_runtime_desc">Старт прог, их движуха под прикрытием, экран в блоке, рамки дисплея и как их полапать</string>
+    <string name="config_more_notifications_route_title">Доносы и стрелки</string>
+    <string name="config_more_notifications_route_desc">Пересылка доносов в задний экран и их показ сзади</string>
+    <string name="config_more_music_lyrics_title">Музло и тексты для караоке</string>
+    <string name="config_more_music_lyrics_desc">Менеджент попсни, тексты хуй пойми откуда, вывод на зад и проверка на родство</string>
     <string name="config_more_video_wallpaper_title">Видеообои</string>
-    <string name="config_more_video_wallpaper_desc">Зацикливание видеообоев, положение воспроизведения, звук и громкость</string>
-    <string name="config_more_unlock_limits_title">Лимиты и разблокировка</string>
-    <string name="config_more_unlock_limits_desc">Снятие лимитов на приложений, видеообои, шаблоны и системные возможности</string>
+    <string name="config_more_video_wallpaper_desc">Пустить видеообои по кругу, в каких местах крутить и чтобы не орало</string>
+    <string name="config_more_unlock_limits_title">Побег от тоталитаризма</string>
+    <string name="config_more_unlock_limits_desc">Послать нахуй всякие лимиты на приложения, видеообои, шаблоны и системы - да будет Анархия!</string>
     <string name="config_more_gallery_weather_title">Галерея и погода</string>
     <string name="config_more_gallery_weather_desc">Улучшение галереи, бэкап, создание контента и эффекты погоды</string>
-    <string name="config_more_reareye_settings_title">Настройки REAREye</string>
+    <string name="config_more_reareye_settings_title">Крутилки REAREye</string>
     <string name="config_more_reareye_settings_desc">Интерфейс, навигация, магазин компонентов, ярлык на раб. столе и отладка</string>
     <string name="config_more_search">Поиск</string>
     <string name="config_more_search_hint">Введите название настройки</string>
@@ -128,8 +138,6 @@
 
     <string name="category_module_settings">Настройки модуля</string>
     <string name="category_module_settings_desc">Настройки самого модуля REAREye</string>
-    <string name="module_theme_mode">Тема оформления</string>
-    <string name="module_theme_mode_desc">Переключение между вариантами оформления</string>
     <string name="module_navigation_bar_mode">Стиль панели навигации</string>
     <string name="module_navigation_bar_mode_desc">Выбор стиля панели навигации</string>
     <string name="module_navigation_bar_mode_normal">Обычный</string>
@@ -144,9 +152,6 @@
     <string name="module_store_api_custom_domain">Кастомный домен API</string>
     <string name="module_store_api_custom_domain_help">Укажите только доменное имя, без https:// и пути</string>
     <string name="module_store_api_custom_domain_invalid">Недопустимый домен. Укажите только имя хоста, без протокола, пути, параметров запроса и фрагмента</string>
-    <string name="module_theme_mode_miuix_system">Miuix: как в системе</string>
-    <string name="module_theme_mode_miuix_light">Miuix: светлая</string>
-    <string name="module_theme_mode_miuix_dark">Miuix: тёмная</string>
     <string name="module_theme_mode_monet_system">Monet: как в системе</string>
     <string name="module_theme_mode_monet_light">Monet: светлая</string>
     <string name="module_theme_mode_monet_dark">Monet: тёмная</string>
@@ -230,7 +235,7 @@
     <string name="rear_wallpaper_badge_schedule_off">Автосмена выключена</string>
     <string name="rear_wallpaper_badge_interval">Интервал: %1$s</string>
     <string name="rear_wallpaper_badge_in_schedule">В списке смены</string>
-    <string name="rear_wallpaper_badge_unavailable">Недоступно</string>
+    <string name="rear_wallpaper_badge_unavailable">Ситуация хуёвая</string>
     <string name="rear_wallpaper_badge_sub_type">Тип: %1$s</string>
     <string name="rear_wallpaper_badge_editable">Можно редактировать</string>
     <string name="rear_wallpaper_badge_third_parties">Сторонние</string>
@@ -505,7 +510,7 @@
     <string name="rear_store_repository_missing">Информация о репозитории отсутствует</string>
     <string name="rear_store_author_card_title">Автор</string>
     <string name="home_status_channel">Канал</string>
-    <string name="home_status_working">Работает</string>
+    <string name="home_status_working">Ахуеть, оно работает!!!</string>
     <string name="home_status_inactive">Не активирован</string>
     <string name="home_status_service_unavailable">Служба фреймворка недоступна</string>
     <string name="home_status_scope_not_authorized">Область действия не разрешена</string>
@@ -514,7 +519,7 @@
     <string name="home_easter_egg_none">Нет</string>
     <string name="home_easter_egg_new_year">Новый год</string>
     <string name="home_easter_egg_april_fools">День смеха</string>
-    <string name="home_easter_egg_no_today">Сегодня нет доступных пасхалок</string>
+    <string name="home_easter_egg_no_today">В небе над нами горит звезда\nНекому, кроме неё, нам помочь</string>
     <string name="home_easter_egg_enabled">Пасхалка включена: %1$s</string>
     <string name="home_easter_egg_disabled">Пасхалка отключена: %1$s</string>
     <string name="home_update_title">Обновление версии</string>
@@ -530,13 +535,15 @@
     <string name="version_codename_label">Кодовое имя версии</string>
     <string name="quick_stop_subscreencenter">Отпиздить Задний экран</string>
     <string name="quick_stop_thememanager">Отхуячить Менеджер Тем</string>
-    <string name="quick_stop_personalassistant">Перекрыть Smart Ассистента</string>
+    <string name="quick_stop_personalassistant">Въебать по Smart Assistant-у</string>
     <string name="category_personalassistant">Интеллектуальный помощник</string>
     <string name="quick_stop_success">%1$s остановлен</string>
     <string name="quick_stop_failed">Не удалось остановить %1$s</string>
     <string name="enable_misc_unlock_gms">Снять ограничения GMS в китайской прошивке</string>
-    <string name="category_misc">Прочее</string>
-    <string name="category_misc_desc">Параметры, не связанные с задним экраном</string>
+    <string name="enable_misc_top_resumed_fix">Исправление подсказок в адресной строке Chrome (эксперимент)</string>
+    <string name="enable_misc_top_resumed_fix_desc">Возвращает проёбанные тайм-ауты для того, что щас в топе и на виду (top-resumed) в Хуёми HuesOS. Может затормозить передачу руля, когда всё пойдёт по пизде. После смены крутилки — ребутай без лишнего базара</string>
+    <string name="category_misc">Прочая хуета</string>
+    <string name="category_misc_desc">Крутилки, которые хуй пойми для чего сделали</string>
     <string name="category_weather">Погода</string>
     <string name="category_weather_desc">Настройка анимации погоды и её отображения</string>
     <string name="weather_device_level">Уровень качества анимации</string>
@@ -644,7 +651,7 @@
     <string name="credits_docs">Документация</string>
     <string name="credits_docs_desc">Руководства и ответы на частые вопросы</string>
     <string name="credits_contributors_title">Благодарности</string>
-    <string name="credits_contributors_desc">Список участников разработки, тестирования и поддержки проекта</string>
+    <string name="credits_contributors_desc">Список участников разработки, тестирования и поддержки проекта. А меня сука переводчика не добавили. Пиздец 😭😭😭</string>
     <string name="credits_contributors_loading">Загрузка списка участников…</string>
     <string name="credits_contributors_load_failed">Не удалось загрузить список участников. Попробуйте позже</string>
     <string name="credits_contributors_retry">Повторить</string>
@@ -774,8 +781,8 @@
     <string name="rear_widget_app_name_updated">Название карточки приложения обновлено</string>
     <string name="rear_widget_app_order_updated">Порядок карточек приложений обновлён</string>
     <string name="rear_widget_app_operation_failed">Не удалось выполнить действие с карточкой приложения</string>
-    <string name="config_more_scripts_title">Управление скриптами</string>
-    <string name="config_more_scripts_desc">Управление проектами Lua-скриптов, провайдерами, запуском и отладкой</string>
+    <string name="config_more_scripts_title">REAREye. Скрипты. Победа</string>
+    <string name="config_more_scripts_desc">Править Lua-строчками, провайдерами и погоня за багами</string>
     <string name="script_management_title">Управление скриптами</string>
     <string name="script_new">Создать скрипт</string>
     <string name="script_new_project">Создать проект скрипта</string>
@@ -812,7 +819,7 @@
     <string name="oobe_skip">Пропустить настройку</string>
     <string name="oobe_previous">Назад</string>
     <string name="oobe_next">Далее</string>
-    <string name="oobe_continue">Продолжить</string>
+    <string name="oobe_continue">Забить хуй</string>
     <string name="oobe_welcome_title">Добро пожаловать в REAREye</string>
     <string name="oobe_welcome_summary">REAREye позволяет управлять карточками, приложениями, компонентами и обоями на заднем экране. Сейчас вы познакомитесь с несколькими основными функциями.</string>
     <string name="oobe_disclaimer_title">Перед началом</string>
@@ -867,10 +874,19 @@
     <string name="guide_demo_wallpaper_result">В настоящем списке обоев пример отмечен как текущий. При обычном использовании здесь можно применять обои или добавлять их в список автоматической смены. После выхода из руководства демонстрационные данные не сохранятся.</string>
     <string name="guide_demo_try_action">Выполните действие в подсвеченной области</string>
 
-    <string name="mary_sidebar_title">Меню бесед Mary</string>
-    <string name="mary_sidebar_open">Открыть меню бесед</string>
-    <string name="mary_sidebar_close">Закрыть меню бесед</string>
-    <string name="mary_sidebar_locked">Беседа заблокирована</string>
-    <string name="mary_history_loading">Загрузка бесед…</string>
-    <string name="mary_history_load_failed">Не удалось загрузить беседы. Повторите попытку.</string>
-</resources>
+    <!-- Mary agent landing page -->
+    <string name="mary_title">Мари</string>
+    <string name="mary_greeting">Приветик, я - Марияша</string>
+    <string name="mary_greeting_subtitle">Прости котик, я ИИ, с тобой переспать я не смогу, но... ээ\nЯ только могу рассказать тебе что-то про задний экран UwU</string>
+    <string name="mary_input_hint">Помурчи мне в гс...</string>
+    <string name="mary_capability_scope">Область действия</string>
+    <!-- Mary agent settings -->
+    <string name="mary_settings_title">Внутри у Марияши</string>
+    <string name="mary_settings_prompt_summary">Иструкции для Мариянны</string>
+
+    <string name="mary_provider_endpoint_desc">Добавьте сегмент версии API — обычно это /v1. К нему Мариянна присоединяет /chat/completions.</string>
+    <string name="mary_behaviour_auto_read">Запустить инструменты, работающие в режиме чтения без запроса</string>
+    <string name="mary_behaviour_auto_read_desc">Инструменты, которые только считывают конфигурацию, запускаются сразу. Любые действия, изменяющие данные, всегда требуют предварительного подтверждения.</string>
+    <string name="mary_approval_body">Дать добро Марияше на запуск %1$s</string>
+    <string name="mary_sidebar_title">Меню базара с Марияшей</string>
+    </resources>
