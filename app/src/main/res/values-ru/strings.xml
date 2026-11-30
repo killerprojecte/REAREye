@@ -5,6 +5,8 @@
     <string name="mary_markdown_image_error">Не удалось загрузить изображение</string>
     <string name="mary_markdown_image_blocked">Поддерживаются изображения типа HTTP(S)</string>
     <string name="mary_confirmation_permissions">Разрешения</string>
+    <string name="mary_tool_question_title">Вопрос</string>
+    <string name="mary_tool_waiting_answer">Ожидание ответа</string>
     <string name="mary_mode_ask">Запросить одобрение</string>
     <string name="mary_mode_ask_summary">Всегда спрашивай если до запуска тулзы</string>
     <string name="mary_chat_approval_title">Как следует одобрять действия Мариянны\?</string>
