@@ -519,7 +519,7 @@
     <string name="home_easter_egg_none">Нет</string>
     <string name="home_easter_egg_new_year">Новый год</string>
     <string name="home_easter_egg_april_fools">День смеха</string>
-    <string name="home_easter_egg_no_today">Я - Alikabosh, и я делал эти ебучие переводы.\nА меня не добавили в благодарности 😭😭😭\nТут должны были быть пасхалки, но сегодня тут только я.</string>
+    <string name="home_easter_egg_no_today">В небе над нами горит звезда\nНекому, кроме неё, нам помочь</string>
     <string name="home_easter_egg_enabled">Пасхалка включена: %1$s</string>
     <string name="home_easter_egg_disabled">Пасхалка отключена: %1$s</string>
     <string name="home_update_title">Обновление версии</string>
