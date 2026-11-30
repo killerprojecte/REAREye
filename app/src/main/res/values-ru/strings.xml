@@ -34,7 +34,9 @@
     <string name="preset_pack_invalid_summary">Проверка пресета не пройдена</string>
     <string name="preset_pack_dialog_summary">Скачивание, импорт, проверка и замена пресетов</string>
     <string name="preset_sheet_github">Получить обнову с GitHub</string>
+    <string name="preset_sheet_applying">Применение...</string>
     <string name="preset_sheet_no_release">Проверьте GitHub на наличие версий пакета ресурсов.</string>
+    <string name="preset_sheet_apply_short">Применить</string>
     <string name="navigation_quick_component_manager">Управление виджетами</string>
     <string name="navigation_quick_card_manager">Управление карточками</string>
     <string name="navigation_quick_lyrics_manager">Управление текстами песен</string>
@@ -646,8 +648,8 @@
     <string name="subcategory_lyrics_desc">Управление настройками текстов песен</string>
     <string name="credits_docs">Документация</string>
     <string name="credits_docs_desc">Руководства и ответы на частые вопросы</string>
-    <string name="credits_contributors_title">Благодарности, а я где в списке блять\?\?\?</string>
-    <string name="credits_contributors_desc">Список участников разработки, тестирования и поддержки проекта</string>
+    <string name="credits_contributors_title">Благодарности</string>
+    <string name="credits_contributors_desc">Список участников разработки, тестирования и поддержки проекта. А меня сука переводчика не добавили. Пиздец 😭😭😭</string>
     <string name="credits_contributors_loading">Загрузка списка участников…</string>
     <string name="credits_contributors_load_failed">Не удалось загрузить список участников. Попробуйте позже</string>
     <string name="credits_contributors_retry">Повторить</string>
