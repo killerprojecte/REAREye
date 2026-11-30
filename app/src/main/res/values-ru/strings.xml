@@ -873,7 +873,7 @@
     <!-- Mary agent landing page -->
     <string name="mary_title">Мари</string>
     <string name="mary_greeting">Приветик, я - Марияша</string>
-    <string name="mary_greeting_subtitle">Милый, с тобой переспать я не смогу. Я только могу рассказать тебе что-то про задний экран UwU</string>
+    <string name="mary_greeting_subtitle">Прости котик, я ИИ, с тобой переспать я не смогу, но... ээ\nЯ только могу рассказать тебе что-то про задний экран UwU</string>
     <string name="mary_input_hint">Помурчи мне в гс...</string>
     <!-- Mary agent settings -->
     <string name="mary_settings_title">Внутри у Марияши</string>
