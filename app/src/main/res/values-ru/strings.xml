@@ -7,7 +7,7 @@
     <string name="mary_confirmation_permissions">Разрешения</string>
     <string name="mary_mode_ask">Запросить одобрение</string>
     <string name="mary_mode_ask_summary">Всегда спрашивай если до запуска тулзы</string>
-    <string name="mary_chat_approval_title">Как следует одобрять действия Марии\?</string>
+    <string name="mary_chat_approval_title">Как следует одобрять действия Мариянны\?</string>
     <string name="app_name">REAREye</string>
     <string name="xposed_desc">За тобой всегда кто-то наблюдает с обратной стороны</string>
     <string name="status_card">Cтатус</string>
@@ -871,17 +871,17 @@
     <string name="guide_demo_try_action">Выполните действие в подсвеченной области</string>
 
     <!-- Mary agent landing page -->
-    <string name="mary_title">Мария</string>
-    <string name="mary_greeting">Приветик, я - Мария</string>
-    <string name="mary_greeting_subtitle">Прости котик, переспать с тобой не смогу, но... могу рассказать тебе что-нибудь про твой задний экран UwU</string>
+    <string name="mary_title">Мари</string>
+    <string name="mary_greeting">Приветик, я - Марияша</string>
+    <string name="mary_greeting_subtitle">Милый, с тобой переспать я не смогу. Я только могу рассказать тебе что-то про задний экран UwU</string>
     <string name="mary_input_hint">Помурчи мне в гс...</string>
     <!-- Mary agent settings -->
-    <string name="mary_settings_title">Вход в Марию</string>
-    <string name="mary_settings_prompt_summary">Приказы, которым Мария подчиняется</string>
+    <string name="mary_settings_title">Внутри у Марияши</string>
+    <string name="mary_settings_prompt_summary">Иструкции для Мариянны</string>
 
-    <string name="mary_provider_endpoint_desc">Добавьте сегмент версии API — обычно это /v1. К нему Мария присоединяет /chat/completions.</string>
+    <string name="mary_provider_endpoint_desc">Добавьте сегмент версии API — обычно это /v1. К нему Мариянна присоединяет /chat/completions.</string>
     <string name="mary_behaviour_auto_read">Запустить инструменты, работающие в режиме чтения без запроса</string>
     <string name="mary_behaviour_auto_read_desc">Инструменты, которые только считывают конфигурацию, запускаются сразу. Любые действия, изменяющие данные, всегда требуют предварительного подтверждения.</string>
-    <string name="mary_approval_body">Дать добро Марии на запуск %1$s</string>
-    <string name="mary_sidebar_title">Меню базара с Марией</string>
+    <string name="mary_approval_body">Дать добро Марияше на запуск %1$s</string>
+    <string name="mary_sidebar_title">Меню базара с Марияшей</string>
     </resources>
