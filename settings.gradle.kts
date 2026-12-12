@@ -33,7 +33,9 @@ dependencyResolutionManagement {
                     }
                 }
             }
-            filter { includeGroup("top.yukonga.miuix.kmp") }
+            filter {
+                includeVersionByRegex("top.yukonga.miuix.kmp", ".*", ".*-SNAPSHOT")
+            }
         }
         mavenLocal()
         maven("https://jitpack.io")
