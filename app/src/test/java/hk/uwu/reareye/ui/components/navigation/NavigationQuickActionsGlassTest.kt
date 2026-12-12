@@ -376,7 +376,7 @@ class NavigationQuickActionsGlassTest {
                         if (probeControlsDisabled) materials.copy(control = null, bar = null) else materials) {
                         val page = rememberNavigationBackdrop()
                         val background = hk.uwu.mixui.theme.MixTheme.colorScheme.surface
-                        val nativeMiuix = rememberLayerBackdrop { drawRect(background); drawContent() }
+                        val nativeMiuix = rememberLayerBackdrop(backgroundColor = background)
                         val nativeMochi = rememberMochiBackdrop(background)
                         SideEffect { backdrop = page }
                         Box(Modifier.fillMaxSize()) {

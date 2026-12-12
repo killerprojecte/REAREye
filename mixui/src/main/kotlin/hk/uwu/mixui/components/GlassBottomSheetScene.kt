@@ -46,9 +46,8 @@ internal val LocalGlassSheetPopupBackdrop = staticCompositionLocalOf<Backdrop?> 
 @Composable
 fun GlassBottomSheetScene(content: @Composable () -> Unit) {
     val background = hk.uwu.mixui.theme.MixTheme.colorScheme.surface
-    val backdrop = if (isRuntimeShaderSupported()) rememberLayerBackdrop {
-        drawRect(background)
-        drawContent()
+    val backdrop = if (isRuntimeShaderSupported()) {
+        rememberLayerBackdrop(backgroundColor = background)
     } else null
     // Keep a public Mochi source even while the applied backend is MIUIX:
     // the draft theme can open a Mochi sheet without changing the underlying page.

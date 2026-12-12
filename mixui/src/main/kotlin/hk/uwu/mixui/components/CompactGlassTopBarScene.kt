@@ -109,11 +109,12 @@ fun CompactGlassTopBar(
             var backgroundCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
             // Controls sample body + progressive band, never themselves. This is the
             // same composition used by native GlassTopAppBar(progressiveBlur = true).
-            val progressiveBackdrop = if (rawBackdrop != null) rememberLayerBackdrop {
-                val coordinates = backgroundCoordinates?.takeIf { it.isAttached }
-                with(rawBackdrop) { drawBackdrop(this@rememberLayerBackdrop, coordinates) }
-                drawContent()
-            } else null
+            val progressiveBackdrop = if (rawBackdrop != null) rememberLayerBackdrop(
+                onDrawUnderlay = {
+                    val coordinates = backgroundCoordinates?.takeIf { it.isAttached }
+                    with(rawBackdrop) { drawBackdrop(this@rememberLayerBackdrop, coordinates) }
+                },
+            ) else null
             val controlBackdrop = remember(progressiveBackdrop, backdrop) {
                 progressiveBackdrop?.let { GlassFormBackdrop.Miuix(it) } ?: backdrop
             }

@@ -23,9 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import hk.uwu.mixui.LocalMixUiBackend
 import hk.uwu.mixui.MixUiBackend
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.Close
-import top.yukonga.miuix.kmp.icon.glass.Save
+import hk.uwu.mixui.icons.Icons
 
 /**
  * An editable form with stationary native header actions and one scrolling body.
@@ -66,7 +64,7 @@ fun GlassEditorSheet(
                 enabled = show && confirmEnabled,
                 onClick = { if (currentShow && currentEnabled) confirm() },
             ) {
-                Icon(MiuixIcons.Glass.Save, contentDescription = confirmText)
+                Icon(Icons.Glass.Save, contentDescription = confirmText)
             }
         }
         GlassBottomSheet(
@@ -83,7 +81,7 @@ fun GlassEditorSheet(
                     enabled = show && allowDismiss,
                     onClick = { if (currentShow && currentAllowed) dismiss() },
                 ) {
-                    Icon(MiuixIcons.Glass.Close, contentDescription = label)
+                    Icon(Icons.Glass.Close, contentDescription = label)
                 }
             } },
             endAction = if (beforeConfirmAction == null) confirmAction else {

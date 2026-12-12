@@ -74,9 +74,8 @@ class NavigationBackdrop internal constructor(
 fun rememberNavigationBackdrop(): NavigationBackdrop = when (LocalMixUiBackend.current) {
     MixUiBackend.Miuix -> {
         val surface = MixTheme.colorScheme.surface
-        val layer = if (isRuntimeShaderSupported()) rememberLayerBackdrop {
-            drawRect(surface)
-            drawContent()
+        val layer = if (isRuntimeShaderSupported()) {
+            rememberLayerBackdrop(backgroundColor = surface)
         } else null
         val ios = com.kyant.backdrop.backdrops.rememberLayerBackdrop { drawRect(surface); drawContent() }
         remember(layer, ios) { NavigationBackdrop(miuix = layer, ios = ios) }

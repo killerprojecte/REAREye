@@ -18,9 +18,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import hk.uwu.mixui.LocalMixUiBackend
 import hk.uwu.mixui.MixUiBackend
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.Close
-import top.yukonga.miuix.kmp.icon.glass.Save
+import hk.uwu.mixui.icons.Icons
 
 enum class BottomSheetAction { Close, Save }
 
@@ -130,8 +128,8 @@ fun BottomSheetActionIcon(
     val glass = LocalMixUiBackend.current == MixUiBackend.Miuix && LocalGlassSheetActionBackdrop.current != null
     Icon(
         imageVector = if (glass) when (action) {
-            BottomSheetAction.Close -> MiuixIcons.Glass.Close
-            BottomSheetAction.Save -> MiuixIcons.Glass.Save
+            BottomSheetAction.Close -> Icons.Glass.Close
+            BottomSheetAction.Save -> Icons.Glass.Save
         } else ordinaryIcon,
         contentDescription = contentDescription,
         tint = hk.uwu.mixui.theme.MixTheme.colorScheme.onSurface,

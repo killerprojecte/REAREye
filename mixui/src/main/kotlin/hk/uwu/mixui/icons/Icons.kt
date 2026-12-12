@@ -2,51 +2,58 @@ package hk.uwu.mixui.icons
 
 import androidx.compose.ui.graphics.vector.ImageVector
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.ArrowRight
-import top.yukonga.miuix.kmp.icon.basic.Check
-import top.yukonga.miuix.kmp.icon.basic.Search
-import top.yukonga.miuix.kmp.icon.basic.SearchCleanup
-import top.yukonga.miuix.kmp.icon.extended.Add
-import top.yukonga.miuix.kmp.icon.extended.Create
-import top.yukonga.miuix.kmp.icon.extended.Delete
-import top.yukonga.miuix.kmp.icon.extended.Download
-import top.yukonga.miuix.kmp.icon.extended.ExpandMore
-import top.yukonga.miuix.kmp.icon.extended.Info
-import top.yukonga.miuix.kmp.icon.extended.Link
-import top.yukonga.miuix.kmp.icon.extended.More
-import top.yukonga.miuix.kmp.icon.extended.MoreCircle
-import top.yukonga.miuix.kmp.icon.extended.Refresh
-import top.yukonga.miuix.kmp.icon.extended.Settings
-import top.yukonga.miuix.kmp.icon.extended.Sort
-import top.yukonga.miuix.kmp.icon.extended.Tune
-import top.yukonga.miuix.kmp.icon.glass.Delete
+import top.yukonga.miuix.kmp.icon.symbol.Add
+import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
+import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Create
+import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.symbol.Download
+import top.yukonga.miuix.kmp.icon.symbol.ExpandMore1
+import top.yukonga.miuix.kmp.icon.symbol.Info
+import top.yukonga.miuix.kmp.icon.symbol.Link
+import top.yukonga.miuix.kmp.icon.symbol.More
+import top.yukonga.miuix.kmp.icon.symbol.MoreCircle
+import top.yukonga.miuix.kmp.icon.symbol.Ok
+import top.yukonga.miuix.kmp.icon.symbol.Refresh
+import top.yukonga.miuix.kmp.icon.symbol.Save
+import top.yukonga.miuix.kmp.icon.symbol.Search
+import top.yukonga.miuix.kmp.icon.symbol.SearchBoxClear
+import top.yukonga.miuix.kmp.icon.symbol.Settings
+import top.yukonga.miuix.kmp.icon.symbol.Sort1
+import top.yukonga.miuix.kmp.icon.symbol.Tune
+import top.yukonga.miuix.kmp.symbol.toImageVector
 
 /** Shared vector assets; application layouts never depend on a vendor icon namespace. */
 object Icons {
-    val Add: ImageVector get() = MiuixIcons.Add
-    val Create: ImageVector get() = MiuixIcons.Create
-    val Delete: ImageVector get() = MiuixIcons.Delete
-    val Download: ImageVector get() = MiuixIcons.Download
-    val ExpandMore: ImageVector get() = MiuixIcons.ExpandMore
-    val Info: ImageVector get() = MiuixIcons.Info
-    val Link: ImageVector get() = MiuixIcons.Link
-    val More: ImageVector get() = MiuixIcons.More
-    val MoreCircle: ImageVector get() = MiuixIcons.MoreCircle
-    val Refresh: ImageVector get() = MiuixIcons.Refresh
-    val Settings: ImageVector get() = MiuixIcons.Settings
+    val Add: ImageVector by lazy { MiuixIcons.Symbol.Add.toImageVector() }
+    val Create: ImageVector by lazy { MiuixIcons.Symbol.Create.toImageVector() }
+    val Delete: ImageVector by lazy { MiuixIcons.Symbol.Delete.toImageVector() }
+    val Download: ImageVector by lazy { MiuixIcons.Symbol.Download.toImageVector() }
+    val ExpandMore: ImageVector by lazy { MiuixIcons.Symbol.ExpandMore1.toImageVector() }
+    val Info: ImageVector by lazy { MiuixIcons.Symbol.Info.toImageVector() }
+    val Link: ImageVector by lazy { MiuixIcons.Symbol.Link.toImageVector() }
+    val More: ImageVector by lazy { MiuixIcons.Symbol.More.toImageVector() }
+    val MoreCircle: ImageVector by lazy { MiuixIcons.Symbol.MoreCircle.toImageVector() }
+    val Refresh: ImageVector by lazy { MiuixIcons.Symbol.Refresh.toImageVector() }
+    val Settings: ImageVector by lazy { MiuixIcons.Symbol.Settings.toImageVector() }
+
     object Basic {
-        val ArrowRight: ImageVector get() = MiuixIcons.Basic.ArrowRight
-        val Check: ImageVector get() = MiuixIcons.Basic.Check
-        val Search: ImageVector get() = MiuixIcons.Basic.Search
-        val SearchCleanup: ImageVector get() = MiuixIcons.Basic.SearchCleanup
+        val ArrowRight: ImageVector by lazy { MiuixIcons.Symbol.ChevronForward.toImageVector() }
+        val Check: ImageVector by lazy { MiuixIcons.Symbol.Ok.toImageVector() }
+        val Search: ImageVector by lazy { MiuixIcons.Symbol.Search.toImageVector() }
+        val SearchCleanup: ImageVector by lazy { MiuixIcons.Symbol.SearchBoxClear.toImageVector() }
     }
+
     object Glass {
-        val Delete: ImageVector get() = MiuixIcons.Glass.Delete
+        val Close: ImageVector by lazy { MiuixIcons.Symbol.Close1.toImageVector() }
+        val Delete: ImageVector by lazy { MiuixIcons.Symbol.Delete.toImageVector() }
+        val Save: ImageVector by lazy { MiuixIcons.Symbol.Save.toImageVector() }
     }
+
     object Regular {
-        val Link: ImageVector get() = MiuixIcons.Regular.Link
-        val MoreCircle: ImageVector get() = MiuixIcons.Regular.MoreCircle
-        val Sort: ImageVector get() = MiuixIcons.Regular.Sort
-        val Tune: ImageVector get() = MiuixIcons.Regular.Tune
+        val Link: ImageVector by lazy { MiuixIcons.Symbol.Link.toImageVector() }
+        val MoreCircle: ImageVector by lazy { MiuixIcons.Symbol.MoreCircle.toImageVector() }
+        val Sort: ImageVector by lazy { MiuixIcons.Symbol.Sort1.toImageVector() }
+        val Tune: ImageVector by lazy { MiuixIcons.Symbol.Tune.toImageVector() }
     }
 }
