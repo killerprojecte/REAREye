@@ -171,13 +171,28 @@ class AppWidgetSystemPreviewLoader(context: Context) : AppWidgetPreviewLoader {
                     drawable.javaClass == android.graphics.drawable.BitmapDrawable::class.java
         val owned = if (staticClass && drawable.callback == null)
             drawable.constantState?.newDrawable(context.resources)?.mutate() else null
-        val safe = owned != null && owned.callback == null &&
-                (owned.javaClass == android.graphics.drawable.ColorDrawable::class.java ||
-                        (owned.javaClass == android.graphics.drawable.BitmapDrawable::class.java &&
-                                (owned as android.graphics.drawable.BitmapDrawable).bitmap.config != Bitmap.Config.HARDWARE))
-        if (safe) {
-            val bitmap = drawDrawable(requireNotNull(owned), width, height)
-            return { bitmap }
+        if (owned != null && owned.callback == null) {
+            when (owned.javaClass) {
+                android.graphics.drawable.ColorDrawable::class.java -> {
+                    val bitmap = drawDrawable(owned, width, height)
+                    return { bitmap }
+                }
+
+                android.graphics.drawable.BitmapDrawable::class.java -> {
+                    val bitmapDrawable = owned as android.graphics.drawable.BitmapDrawable
+                    val source = bitmapDrawable.bitmap
+                    if (source.config == Bitmap.Config.HARDWARE) {
+                        // fitBitmap() uses a software Canvas, so normalize hardware pixels on this worker.
+                        bitmapDrawable.setBitmap(
+                            requireNotNull(source.copy(Bitmap.Config.ARGB_8888, false)) {
+                                "Unable to copy hardware preview bitmap"
+                            }
+                        )
+                    }
+                    val bitmap = drawDrawable(bitmapDrawable, width, height)
+                    return { bitmap }
+                }
+            }
         }
         return { renderDrawable(drawable, width, height) }
     }
