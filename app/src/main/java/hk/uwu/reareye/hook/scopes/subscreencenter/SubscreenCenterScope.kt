@@ -3,6 +3,7 @@ package hk.uwu.reareye.hook.scopes.subscreencenter
 import hk.uwu.reareye.hook.scopes.Scope
 import hk.uwu.reareye.hook.activityhost.SystemUiActivityHostHook
 import hk.uwu.reareye.hook.scopes.subscreencenter.modules.ForceAppWidgetEnabledHook
+import hk.uwu.reareye.hook.scopes.subscreencenter.modules.HardwareBitmapGuardHook
 import hk.uwu.reareye.hook.scopes.subscreencenter.modules.MusicControlWhitelistModule
 import hk.uwu.reareye.hook.scopes.subscreencenter.modules.PersonalAssistantBackScreenDeviceHook
 import hk.uwu.reareye.hook.scopes.subscreencenter.modules.RearWallpaperHook
@@ -31,6 +32,7 @@ class SubscreenCenterScope : RoxyHooker(), Scope {
         }
 
         val hookers = listOf(
+            HardwareBitmapGuardHook(),
             ForceAppWidgetEnabledHook(),
             MamlCardScopeHook(),
             MamlElementHook(),
