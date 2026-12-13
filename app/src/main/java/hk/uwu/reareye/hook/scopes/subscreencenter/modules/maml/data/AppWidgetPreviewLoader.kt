@@ -6,6 +6,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.os.Build
 import android.os.Looper
@@ -13,6 +14,7 @@ import android.os.UserHandle
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.RemoteViews
 import kotlin.math.min
 import kotlin.math.sqrt
@@ -221,6 +223,7 @@ class AppWidgetSystemPreviewLoader(context: Context) : AppWidgetPreviewLoader {
         height: Int
     ): Bitmap {
         check(Looper.myLooper() == Looper.getMainLooper())
+        normalizeHardwareBitmaps(view)
         val fixed = fixedExtent(view, includeMargins = false)
         fun spec(layoutSize: Int?, natural: Int, fixedLowerBound: Int): Int = when {
             layoutSize == ViewGroup.LayoutParams.WRAP_CONTENT -> View.MeasureSpec.makeMeasureSpec(
@@ -246,6 +249,31 @@ class AppWidgetSystemPreviewLoader(context: Context) : AppWidgetPreviewLoader {
         val measuredHeight = view.measuredHeight.coerceIn(1, 4096)
         view.layout(0, 0, measuredWidth, measuredHeight)
         return fitBitmap(measuredWidth, measuredHeight, width, height) { view.draw(it) }
+    }
+
+    /** RemoteViews ImageViews can retain HARDWARE bitmaps, which software Canvas cannot draw. */
+    private fun normalizeHardwareBitmaps(view: View) {
+        if (view is ImageView) {
+            val drawable = view.drawable
+            if (drawable is BitmapDrawable) {
+                val source = drawable.bitmap
+                if (source.config == Bitmap.Config.HARDWARE) {
+                    val software = requireNotNull(
+                        source.copy(Bitmap.Config.ARGB_8888, false)
+                    ) {
+                        "Unable to copy hardware RemoteViews bitmap"
+                    }
+                    view.setImageDrawable(
+                        (drawable.mutate() as BitmapDrawable).apply { setBitmap(software) }
+                    )
+                }
+            }
+        }
+        if (view is ViewGroup) {
+            for (index in 0 until view.childCount) {
+                normalizeHardwareBitmaps(view.getChildAt(index))
+            }
+        }
     }
 
     /** Includes fixed descendants before measurement, rather than discovering clipped content afterwards. */
