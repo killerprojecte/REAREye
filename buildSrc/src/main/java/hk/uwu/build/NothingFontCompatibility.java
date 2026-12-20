@@ -13,7 +13,8 @@ import java.util.zip.ZipOutputStream;
 
 /** Narrow resource-only adapter for the published Nothing appearance, not vendored library code. */
 public final class NothingFontCompatibility {
-    public static final String ARTIFACT_NAME = "mochi-nothing-0.2.0.aar";
+    public static final String ARTIFACT_NAME = "mochi-nothing-release.aar";
+    static final String MAVEN_NAME = "mochi-nothing-android-" + RelocateMochiArtifact.VERSION + ".aar";
     static final String NOTICE_PATH = "assets/nothing/REAREYE_COMPATIBILITY.txt";
     private static final List<String> FIRMWARE_FONTS = List.of("nothing_display", "nothing_dot");
     private static final byte[] INTER_ALIAS = ("""
@@ -23,7 +24,7 @@ public final class NothingFontCompatibility {
         </font-family>
         """).getBytes(StandardCharsets.UTF_8);
     static final String NOTICE = """
-        REAREye compatibility adaptation of Maven mochi-nothing 0.2.0
+        REAREye compatibility adaptation of Maven mochi-nothing %s
 
         The upstream ASSET_NOTICES.md says redistribution permission has not been
         established for its firmware-sourced NType82 and Ndot57 fonts. REAREye does
@@ -39,10 +40,10 @@ public final class NothingFontCompatibility {
         ASSET_NOTICES.md and font-provenance.json are retained unchanged. Original
         provenance lists describe the upstream artifact, not fonts in this adapted
         package. This notice describes the resource-only build-time adaptation.
-        """;
+        """.formatted(RelocateMochiArtifact.VERSION);
 
     public static void sanitizeArtifact(File input, File output) throws IOException {
-        if (!ARTIFACT_NAME.equals(input.getName())) {
+        if (!ARTIFACT_NAME.equals(input.getName()) && !MAVEN_NAME.equals(input.getName())) {
             throw new IOException("Nothing font compatibility is scoped to " + ARTIFACT_NAME);
         }
         if (input.getCanonicalFile().equals(output.getCanonicalFile())) {

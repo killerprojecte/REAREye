@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -26,7 +27,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.IntOffset
 import kotlinx.collections.immutable.toImmutableList
+import ui.feice.mochi.effect.glass.LocalMochiGlassShadow
 import ui.feice.mochi.effect.glass.MochiGlassSurface
+import ui.feice.mochi.effect.glass.MochiNoGlassShadow
 import ui.feice.mochi.effect.glass.mochiBackdropSource
 import ui.feice.mochi.effect.glass.rememberMochiBackdrop
 import ui.feice.mochi.theme.MochiDefaults
@@ -227,24 +230,24 @@ class MochiLargeSheetGlassTest {
                                 directControlBounds?.let { bounds ->
                                     val density = LocalDensity.current
                                     val material = checkNotNull(MochiTheme.materials.controlGlass)
-                                    MochiGlassSurface(
-                                        modifier = Modifier.offset {
-                                            IntOffset(bounds.left.roundToInt(), bounds.top.roundToInt())
-                                        }.size(with(density) { bounds.width.toDp() },
-                                            with(density) { bounds.height.toDp() })
-                                            .testTag("direct-page-control"),
-                                        backdrop = source,
-                                        material = material.copy(
-                                            light = material.light.copy(shadowOpacity = 0f),
-                                            dark = material.dark.copy(shadowOpacity = 0f)),
-                                    ) {
-                                        ui.feice.mochi.basic.MochiSegmentedControl(
-                                            items = listOf("MIUIX", "Mochi").toImmutableList(),
-                                            selectedIndex = 1, onSelect = {},
-                                            modifier = Modifier.fillMaxWidth(),
-                                            colors = ui.feice.mochi.basic.MochiSegmentedDefaults.colors(
-                                                track = Color.Transparent),
-                                        )
+                                    CompositionLocalProvider(LocalMochiGlassShadow provides MochiNoGlassShadow) {
+                                        MochiGlassSurface(
+                                            modifier = Modifier.offset {
+                                                IntOffset(bounds.left.roundToInt(), bounds.top.roundToInt())
+                                            }.size(with(density) { bounds.width.toDp() },
+                                                with(density) { bounds.height.toDp() })
+                                                .testTag("direct-page-control"),
+                                            backdrop = source,
+                                            material = material,
+                                        ) {
+                                            ui.feice.mochi.basic.MochiSegmentedControl(
+                                                items = listOf("MIUIX", "Mochi").toImmutableList(),
+                                                selectedIndex = 1, onSelect = {},
+                                                modifier = Modifier.fillMaxWidth(),
+                                                colors = ui.feice.mochi.basic.MochiSegmentedDefaults.colors(
+                                                    track = Color.Transparent),
+                                            )
+                                        }
                                     }
                                 }
                                 ThemeStyleSheet(show = visible, appliedMode = mode,

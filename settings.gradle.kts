@@ -38,7 +38,9 @@ dependencyResolutionManagement {
             }
         }
         mavenLocal()
-        maven("https://jitpack.io")
+        maven("https://jitpack.io") {
+            content { excludeGroup("io.github.feice11") }
+        }
         maven("https://repo.fastmcmirror.org/content/repositories/releases/")
         google()
         mavenCentral()

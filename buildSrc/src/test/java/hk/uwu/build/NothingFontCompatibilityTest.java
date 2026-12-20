@@ -84,7 +84,7 @@ public class NothingFontCompatibilityTest {
     }
 
     @Test public void archiveOutputIsDeterministic() throws Exception {
-        File input = archive(NothingFontCompatibility.ARTIFACT_NAME, fixture());
+        File input = archive(NothingFontCompatibility.MAVEN_NAME, fixture());
         File first = new File(temporary.getRoot(), "first.aar");
         File second = new File(temporary.getRoot(), "second.aar");
         NothingFontCompatibility.sanitizeArtifact(input, first);
@@ -93,7 +93,7 @@ public class NothingFontCompatibilityTest {
     }
 
     @Test public void refusesOtherArtifactVersionsAndInPlaceRewrites() throws Exception {
-        File other = archive("mochi-nothing-0.2.1.aar", fixture());
+        File other = archive("mochi-nothing-android-0.6.7.aar", fixture());
         File output = new File(temporary.getRoot(), "adapted.aar");
         assertThrows(IOException.class, () -> NothingFontCompatibility.sanitizeArtifact(other, output));
         assertFalse(output.exists());

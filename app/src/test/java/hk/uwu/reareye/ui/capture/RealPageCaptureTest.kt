@@ -910,7 +910,7 @@ class RealPageCaptureTest {
         check(!org.robolectric.shadows.ShadowDialog.getLatestDialog().isShowing)
         File(folder, "evidence.txt").writeText(
             "Production CardManagerScreen and OverlayDialog using in-memory guide data.\n" +
-                "Maven Mochi 0.2.0; Robolectric native graphics, not physical-device GPU evidence.\n" +
+                "Maven Mochi 0.6.6; Robolectric native graphics, not physical-device GPU evidence.\n" +
                 "Separate Activity and Dialog window images composited for review.\n" +
                 "Checks light/dark/light while editing, retained draft, cancel/reopen and Back/reopen.\n")
     }

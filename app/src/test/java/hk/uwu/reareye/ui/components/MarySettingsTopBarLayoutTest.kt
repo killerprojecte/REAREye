@@ -183,7 +183,7 @@ class MarySettingsTopBarLayoutTest {
             compose.runOnIdle {
                 val expected = if (backend == MixUiBackend.Miuix)
                     "top.yukonga.miuix.kmp.blur.BackdropPipelineElement"
-                else "ui.feice.mochi.effect.glass.engine.GlassElement"
+                else "ui.feice.mochi.effect.glass.engine.LiquidElement"
                 val modifiers = layoutDescendants(info)
                     .flatMap { it.getModifierInfo().asSequence() }.map { it.modifier }.toList()
                 val elements = modifiers.filter { it.javaClass.name == expected }

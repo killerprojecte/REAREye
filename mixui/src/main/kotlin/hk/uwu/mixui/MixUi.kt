@@ -65,13 +65,7 @@ fun MixUiHost(
                         colors = ui.feice.mochi.theme.animateMochiColorScheme(appearance.colors),
                         textStyles = appearance.textStyles,
                         systemBarAppearance = false,
-                        materials = ui.feice.mochi.ios.iosMaterials(
-                            isDark = palette.isDark,
-                            density = androidx.compose.ui.platform.LocalDensity.current.density,
-                            glass = true,
-                            blur = true,
-                            themeAccent = mochiStyle != MixMochiStyle.Ios,
-                        ),
+                        materials = ui.feice.mochi.ios.iosMaterials(glass = true, blur = true),
                     ) {
                         val colors = MochiTheme.colorScheme
                         val styles = MochiTheme.textStyles

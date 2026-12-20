@@ -29,7 +29,9 @@ import top.yukonga.miuix.kmp.glass.GlassSegmentedTabRowDefaults
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import kotlin.math.abs
 import ui.feice.mochi.effect.glass.LocalMochiBackdrop
+import ui.feice.mochi.effect.glass.LocalMochiGlassShadow
 import ui.feice.mochi.effect.glass.MochiGlassSurface
+import ui.feice.mochi.effect.glass.MochiNoGlassShadow
 import ui.feice.mochi.effect.glass.mochiBackdropSource
 import ui.feice.mochi.effect.glass.rememberMochiBackdrop
 import ui.feice.mochi.theme.MochiTheme
@@ -92,26 +94,23 @@ fun GlassTabs(
             if (backdrop == null || material == null) {
                 Tabs(tabs, selected, onTabSelected, modifier)
             } else {
-                MochiGlassSurface(
-                    modifier = modifier.testTag("glass-tabs-mochi"),
-                    backdrop = backdrop,
-                    // The floating-button recipe casts an 80dp outer shadow.
-                    // A full-width joined track must not darken an entire form;
-                    // keep native glass optics and the segmented thumb shadow.
-                    material = material.copy(
-                        light = material.light.copy(shadowOpacity = 0f),
-                        dark = material.dark.copy(shadowOpacity = 0f),
-                    ),
-                ) {
-                    ui.feice.mochi.basic.MochiSegmentedControl(
-                        items = tabs.toImmutableList(),
-                        selectedIndex = selected,
-                        onSelect = onTabSelected,
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ui.feice.mochi.basic.MochiSegmentedDefaults.colors(
-                            track = Color.Transparent,
-                        ),
-                    )
+                // The joined track sits on the form, not above it like a floating button.
+                CompositionLocalProvider(LocalMochiGlassShadow provides MochiNoGlassShadow) {
+                    MochiGlassSurface(
+                        modifier = modifier.testTag("glass-tabs-mochi"),
+                        backdrop = backdrop,
+                        material = material,
+                    ) {
+                        ui.feice.mochi.basic.MochiSegmentedControl(
+                            items = tabs.toImmutableList(),
+                            selectedIndex = selected,
+                            onSelect = onTabSelected,
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ui.feice.mochi.basic.MochiSegmentedDefaults.colors(
+                                track = Color.Transparent,
+                            ),
+                        )
+                    }
                 }
             }
         }

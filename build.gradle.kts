@@ -12,6 +12,9 @@ plugins {
 // Mochi core needs private MaterialKolor 4 references; its optional Nothing AAR needs
 // firmware fonts without established redistribution permission replaced by Inter aliases.
 // Apply the attribute to consumers too, so app/runtime never reselects the original AAR.
+check(libs.versions.mochi.get() == RelocateMochiArtifact.VERSION) {
+    "Review Mochi's MaterialKolor and Nothing font compatibility before upgrading its unversioned AARs."
+}
 val mochiCompatible = Attribute.of("hk.uwu.mochi.materialkolor4-isolated", Boolean::class.javaObjectType)
 subprojects {
     configurations.configureEach {

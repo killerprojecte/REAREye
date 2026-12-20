@@ -162,7 +162,7 @@ class ManagerDialogSamplingDiagnosticTest {
                                                 show = true, title = "Grey material comparison", onDismissRequest = {}, content = body)
                                             "official-sheet" -> top.yukonga.miuix.kmp.glass.GlassBottomSheet(
                                                 show = true, title = "Grey material comparison", onDismissRequest = {},
-                                                backdrop = directSource, content = body)
+                                                backdrop = directSource, content = { _ -> body() })
                                         }
                                     }) {
                                         Canvas(Modifier.fillMaxSize().layerBackdrop(directSource)) {
@@ -266,7 +266,7 @@ class ManagerDialogSamplingDiagnosticTest {
                                         "official-sheet", "editor-reference-sheet" -> top.yukonga.miuix.kmp.glass.GlassBottomSheet(
                                             show = true, title = "Glass BottomSheet", onDismissRequest = {},
                                             material = if (host == "official-sheet") top.yukonga.miuix.kmp.glass.GlassBottomSheetDefaults.material() else editorReferenceMaterial(dark),
-                                            backdrop = directSource, content = body)
+                                            backdrop = directSource, content = { _ -> body() })
                                     }
                                 }) {
                                     Canvas(Modifier.fillMaxSize().layerBackdrop(directSource)) {

@@ -504,7 +504,7 @@ dependencies {
     testImplementation(libs.miuix.glass)
     testImplementation(libs.miuix.blur)
     testImplementation(libs.miuix.material)
-    testImplementation("io.github.feice11.mochi-compose:mochi-compose:${libs.versions.mochi.get()}") {
+    testImplementation(libs.mochi.compose) {
         exclude(group = "com.materialkolor")
     }
     testImplementation(libs.junit)

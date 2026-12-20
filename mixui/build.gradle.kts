@@ -51,10 +51,10 @@ dependencies {
     implementation(libs.miuix.preference)
     implementation(libs.miuix.blur)
     implementation(libs.miuix.material)
-    implementation("io.github.feice11.mochi-compose:mochi-ios:${libs.versions.mochi.get()}") {
+    implementation(libs.mochi.ios) {
         exclude(group = "com.materialkolor")
     }
-    implementation("io.github.feice11.mochi-compose:mochi-nothing:${libs.versions.mochi.get()}") {
+    implementation(libs.mochi.nothing) {
         exclude(group = "com.materialkolor")
     }
     add(mochiMaterialKolor4.name, "com.materialkolor:material-color-utilities-android:4.1.1@aar")
