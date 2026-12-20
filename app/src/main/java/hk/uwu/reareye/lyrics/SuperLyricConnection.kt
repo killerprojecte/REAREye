@@ -13,6 +13,7 @@ import com.hchen.superlyricapi.Receiver
 import com.hchen.superlyricapi.SuperLyric
 import com.hchen.superlyricapi.SuperLyricData
 import com.hchen.superlyricapi.SuperLyricLine
+import com.hchen.superlyricapi.model.Lyric
 import com.hchen.superlyricapi.model.Stop
 
 /** One lifecycle owner. Closing suppresses callbacks immediately, even if remote cleanup fails. */
@@ -163,11 +164,23 @@ internal class ModernSuperLyricBackend(private val receiver: Receiver) : SuperLy
 
     override fun latest() = receiver.latest()?.toSnapshot()
     override fun lastStop() = receiver.lastStop()?.let { SuperLyricSession(it.publisher, it.id) }
-}
 
-private fun LyricView.toSnapshot() = SuperLyricSnapshot(
-    SuperLyricSession(publisher, lyric.id), line?.text, line?.translation,
-)
+    private var document: Lyric? = null
+    private var rows: List<SuperLyricRow> = emptyList()
+
+    @Synchronized
+    private fun LyricView.toSnapshot(): SuperLyricSnapshot {
+        val session = SuperLyricSession(publisher, lyric.id)
+        val current = line
+        // API 4 reuses the immutable document for index/position callbacks and latest().
+        if (document !== lyric) {
+            rows = lyric.lines.map { SuperLyricRow(it.text, it.translation, it.start, it.end) }
+            document = lyric
+        }
+        if (rows.size < 2) return SuperLyricSnapshot(session, current?.text, current?.translation)
+        return SuperLyricSnapshot(session, current?.text, current?.translation, rows, index, position)
+    }
+}
 
 /** API 4's built-in legacy adapter drops single-line-only 3.x packets, so keep the frozen ABI here. */
 internal class LegacySuperLyricBackend(private val manager: ISuperLyricManager) : SuperLyricConnection.Backend {
@@ -188,16 +201,19 @@ internal class LegacySuperLyricBackend(private val manager: ISuperLyricManager) 
                     val snapshot = projection.project(publisher, data)
                     Triple(++sequence, snapshot, projection.canRecoverLatest)
                 }
-                // A legacy service can replay only an index delta. Recover the matching document.
-                val full = if (canRecover && initial.text == null && data.currentLyricIndex >= 0 && data.hasLyricId()) {
+                // A replay may only carry the cursor, even when it also includes current text.
+                val full = if (canRecover && !data.hasAllLyrics() && initial.rows.isEmpty() &&
+                    (data.hasCurrentLyricIndex() || data.hasPosition()) && data.hasLyricId()) {
                     try { manager.latestLyric } catch (_: Exception) { null }
                 } else null
                 synchronized(lock) {
                     if (sequence != version) return
                     if (full != null && full.lyricId == data.lyricId && full.hasAllLyrics()) {
                         projection.project(publisher, full)
+                        onLyric(projection.project(publisher, data))
+                    } else {
+                        onLyric(initial)
                     }
-                    onLyric(projection.project(publisher, data))
                 }
             }
 
@@ -244,7 +260,7 @@ internal class LegacySuperLyricBackend(private val manager: ISuperLyricManager) 
 /** Cache full legacy documents only for an identified session; never reuse anonymous track data. */
 internal class LegacyLyricProjection {
     private var session: SuperLyricSession? = null
-    private var lines: Array<out SuperLyricLine?>? = null
+    private var lines: List<SuperLyricRow?>? = null
     private var ambiguousLyricId: String? = null
 
     // latestLyric carries no publisher. A reused ID after a publisher switch cannot identify it.
@@ -263,14 +279,24 @@ internal class LegacyLyricProjection {
         if (incoming != session || incoming.lyricId.isNullOrBlank()) lines = null
         session = incoming
         if (data.hasAllLyrics()) {
-            lines = data.allLyrics
+            lines = data.allLyrics?.map { line: SuperLyricLine? ->
+                line?.let { SuperLyricRow(it.text, it.translation, it.startTime, it.endTime) }
+            }
             if (!incoming.publisher.isNullOrBlank()) ambiguousLyricId = null
         }
-        val index = if (data.hasCurrentLyricIndex()) data.currentLyricIndex
-            else if (data.hasPosition()) lines?.indexOfLast { it != null && it.startTime <= data.position } ?: -1
-            else -1
-        val line = data.lyric ?: data.getLyricAt(index) ?: lines?.getOrNull(index)
-        return SuperLyricSnapshot(incoming, line?.text, data.translation?.text ?: line?.translation)
+        val rows = lines.orEmpty()
+        val direct = data.lyric
+        val index = when {
+            data.hasCurrentLyricIndex() -> data.currentLyricIndex
+            data.hasPosition() -> rows.indexOfLast { it != null && it.start <= data.position }
+            direct != null -> rows.indexOfFirst { it != null && it.text == direct.text && it.start == direct.startTime }
+            else -> -1
+        }
+        val row = rows.getOrNull(index)
+        return SuperLyricSnapshot(
+            incoming, direct?.text ?: row?.text, data.translation?.text ?: direct?.translation ?: row?.translation,
+            rows, index, data.position,
+        )
     }
 
     fun clear(stopped: SuperLyricSession) {

@@ -57,6 +57,10 @@ class MusicControlWhitelistModule : RoxyHooker() {
                             .forEach { app ->
                                 map[app] = "music"
                             }
+                        // A lyrics selection needs a card, but must not replace another business.
+                        hookPrefs.getStringSet(ConfigKeys.LYRIC_EXTRA_APPS).forEach { app ->
+                            map.putIfAbsent(app, "music")
+                        }
                     }.onFailure { YLog.error("[$TAG] Cannot update app registry", it) }
                         .getOrThrow()
                     YLog.debug("Hooked SubscreenCenter whitelist $map")

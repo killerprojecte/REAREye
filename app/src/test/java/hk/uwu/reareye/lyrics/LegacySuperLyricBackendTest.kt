@@ -113,6 +113,19 @@ class LegacySuperLyricBackendTest {
         assertNull(lyrics.last().text)
     }
 
+    @Test fun positionReplayWithCurrentTextStillRecoversSurroundingLines() {
+        val manager = FakeManager().apply { latest = full() }
+        val lyrics = mutableListOf<SuperLyricSnapshot>()
+        LegacySuperLyricBackend(manager).register(lyrics::add, {})
+        manager.listener!!.onLyric("player", SuperLyricData().setLyricId("song")
+            .setPosition(250L).setLyric(SuperLyricLine("two")))
+        val snapshot = lyrics.single()
+        assertEquals(1, snapshot.index)
+        assertEquals("one", snapshot.rows[0]?.text)
+        assertEquals("translated two", snapshot.translation)
+        assertEquals(0.5, snapshot.lineProgress(), 0.0)
+    }
+
     @Test fun reusedIdAfterPublisherSwitchCannotRelabelUnattributedLatestDocument() {
         val manager = FakeManager().apply { latest = full() }
         val lyrics = mutableListOf<SuperLyricSnapshot>()

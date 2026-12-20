@@ -39,9 +39,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.luckypray.dexkit.DexKitCacheBridge
 import org.luckypray.dexkit.annotations.DexKitExperimentalApi
+import org.w3c.dom.Element
 import java.lang.ref.WeakReference
 import java.lang.reflect.Proxy
 import java.util.Collections
@@ -53,7 +55,8 @@ import kotlin.time.Duration.Companion.seconds
 @OptIn(DexKitExperimentalApi::class)
 class LyriconHook : RoxyHooker() {
     private val lyricParser = LyricParser()
-    val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var songUpdate: Job? = null
     private val mainScope by lazy(LazyThreadSafetyMode.NONE) {
         CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     }
@@ -83,6 +86,7 @@ class LyriconHook : RoxyHooker() {
 
     @Volatile
     private var latestSuperLyric: SuperLyricSnapshot? = null
+    private val superLyricFrames = SuperLyricFrames()
 
     override fun onHotReloadQuiesce() {
         check(releaseForReload()) {
@@ -215,6 +219,17 @@ class LyriconHook : RoxyHooker() {
         }
 
         loadApp("com.xiaomi.subscreencenter") {
+            "com.miui.maml.elements.FunctionElement".toClass().resolve().firstConstructor {
+                parameters(Element::class.java, "com.miui.maml.ScreenElementRoot".toClass())
+            }.hook {
+                before {
+                    val function = args(0).cast<Element>() ?: return@before
+                    ImmersiveLyricApps.extend(function) {
+                        hookPrefs.getStringSet(ConfigKeys.LYRIC_EXTRA_APPS)
+                    }
+                }
+            }
+
             // The existing helper waits for cold onCreate and replays ready attach on reload.
             lyricServicesLifecycle = runtime.manage(
                 this.withAppContext {
@@ -291,25 +306,32 @@ class LyriconHook : RoxyHooker() {
                 name = "resetLyric"
             }.hook {
                 replaceUnit {
-                    if (stateOf(instance!!).singleLineSession != null) return@replaceUnit
-                    val iRef = instance!!.asResolver()
-                    val mMetadata = iRef.firstField { name = "mMetadata" }.get<MediaMetadata>()
-                    if (mMetadata != null && stateOf(instance!!).oldMediaId == mMetadata.description.mediaId) {
-                        YLog.debug("Reject reset lyric while media id is not changed")
-                        return@replaceUnit
-                    } else {
-                        clearManagedLyricState(instance!!)
-                        callOriginal()
-                    }
+                    val element = instance!!
+                    val state = stateOf(element)
+                    if (state.superLyricSession != null || state.tempLyricLine != null) return@replaceUnit
+                    val mediaId = element.readField<MediaMetadata>("mMetadata")?.description?.mediaId
+                    if (state.tempLrc != null && !mediaId.isNullOrBlank() && state.oldMediaId == mediaId) return@replaceUnit
+                    clearManagedLyricState(element)
+                    callOriginal()
                 }
             }
 
-            ref.firstMethod {
+            val handleLyric = ref.optional(silent = true).firstMethodOrNull {
+                name = "handleLyric"
+                parameters(MediaMetadata::class.java)
+                returnType = Boolean::class.java
+            } ?: ref.firstMethod {
                 name = "handleLyric"
                 parameters(MediaMetadata::class.java, Boolean::class.java)
-            }.hook {
-                replaceUnit {
-                    if (stateOf(instance!!).singleLineSession == null) callOriginal(*args)
+            }
+            val reportsLyricChange = handleLyric.self.returnType == Boolean::class.java
+            handleLyric.hook {
+                before {
+                    val element = instance!!
+                    if (stateOf(element).superLyricSession != null || isManagedFullLyric(element)) {
+                        // New hosts use the return value to decide whether to redraw.
+                        result = if (reportsLyricChange) false else null
+                    }
                 }
             }
 
@@ -318,11 +340,12 @@ class LyriconHook : RoxyHooker() {
                 parameters(Long::class.java)
             }.hook {
                 replaceUnit {
+                    if (stateOf(instance!!).superLyricSession != null) return@replaceUnit
                     if (!isManagedFullLyric(instance!!)) {
                         callOriginal(*args)
                         return@replaceUnit
                     }
-                    updateLyricVarsDiff(instance!!, args(0).cast<Long>() ?: 0L)
+                    queueLyricFrame(instance!!, args(0).cast<Long>() ?: 0L)
                 }
             }
 
@@ -337,16 +360,8 @@ class LyriconHook : RoxyHooker() {
                     }
                     val isPlaying = args(0).boolean()
                     if (isPlaying) {
-                        val state = stateOf(instance!!)
-                        state.lastLineIndex = Int.MIN_VALUE
-                        state.pendingSnapshot = null
                         ensurePreTickerRegistered(instance!!)
-                        if (queueCurrentLyricSnapshot(instance!!)) {
-                            instance!!.asResolver().firstMethod {
-                                name = "requestUpdate"
-                                superclass()
-                            }.invoke()
-                        }
+                        queueCurrentLyricSnapshot(instance!!)
                     }
                     scheduleManagedProgressTick(
                         element = instance!!,
@@ -402,7 +417,7 @@ class LyriconHook : RoxyHooker() {
                         val element = instance!!.asResolver().firstField {
                             name = "this$0"
                         }.get() ?: return@before
-                        releaseSingleLineLyric(element)
+                        releaseTrackLyrics(element)
                     }
                 }
             }
@@ -417,18 +432,9 @@ class LyriconHook : RoxyHooker() {
                         name = "this$0"
                     }.get() ?: return@before
                     elements.addIfAbsent(i)
-                    val state = stateOf(i)
-                    if (state.singleLineSession != null) {
-                        val previous = state.singleLineMetadata
-                        if (metadata == null || (previous != null && !isSameSingleLineTrack(
-                                previous,
-                                metadata
-                            ))
-                        ) {
-                            releaseSingleLineLyric(i)
-                        } else {
-                            state.singleLineMetadata = metadata
-                        }
+                    val previousMetadata = i.readField<MediaMetadata>("mMetadata")
+                    if (metadata == null || (previousMetadata != null && !isSameTrack(previousMetadata, metadata))) {
+                        releaseTrackLyrics(i)
                     }
                     val moreDebug = hookPrefs.getBoolean(ConfigKeys.MORE_DEBUG, false)
                     val removeNativeLyric =
@@ -463,9 +469,6 @@ class LyriconHook : RoxyHooker() {
                         metadata
                     }
                     if (skipTitleOnlyUpdate) {
-                        val previousMetadata = i.asResolver().firstField {
-                            name = "mMetadata"
-                        }.get<MediaMetadata>()
                         if (shouldSkipTitleOnlyMetadataUpdate(
                                 previousMetadata,
                                 metadataForUpdate
@@ -488,7 +491,9 @@ class LyriconHook : RoxyHooker() {
                         name = "this$0"
                     }.get() ?: return@after
                     mainScope.launch {
-                        if (stateOf(i).singleLineSession == null) {
+                        if (metadata != null && i.readFieldValue("mMetadata") === metadata &&
+                            stateOf(i).superLyricSession == null
+                        ) {
                             checkLyricState(metadata, i)
                         }
                     }
@@ -527,8 +532,8 @@ class LyriconHook : RoxyHooker() {
                         latestSuperLyric = null
                     }
                     elements.forEach { element ->
-                        if (stateOf(element).singleLineSession?.acceptsStop(stopped) == true) {
-                            releaseSingleLineLyric(element)
+                        if (stateOf(element).superLyricSession?.acceptsStop(stopped) == true) {
+                            releaseTrackLyrics(element)
                         }
                     }
                 }
@@ -564,18 +569,19 @@ class LyriconHook : RoxyHooker() {
                 ConfigKeys.SUPER_LYRIC_DISPLAY_MODE,
                 ConfigKeys.SUPER_LYRIC_DISPLAY_MODE_DEFAULT,
             )
-            val text = snapshot.displayText(LyricParser.DisplayMode.shouldShowTranslation(mode))
+            val frame = superLyricFrames.render(snapshot, LyricParser.DisplayMode.shouldShowTranslation(mode))
             val state = stateOf(element)
-            val ref = element.asResolver()
-            state.singleLineSession = snapshot.session
-            state.singleLineMetadata = ref.firstField { name = "mMetadata" }.get<MediaMetadata>()
-            state.tempLrc = null
-            ref.firstField { name = "mLyric" }.set(null)
-            // Empty/pre-roll lines clear old text but still belong to this session.
-            state.tempLyricLine = text
-            updateFallbackLine(element, text)
+            if (state.superLyricSession != snapshot.session) {
+                clearManagedLyricState(element)
+                state.tempLrc = null
+                state.tempLyricLine = null
+                element.asResolver().firstField { name = "mLyric" }.set(null)
+                state.superLyricSession = snapshot.session
+            }
+            publishFrame(element, frame)
+            requestLyricUpdate(element)
             if (hookPrefs.getBoolean(ConfigKeys.MORE_DEBUG, false)) {
-                YLog.debug("onSuperLyric ${snapshot.session}: $text")
+                YLog.debug("onSuperLyric ${snapshot.session}: index=${frame.index}, rows=${snapshot.rows.size}")
             }
         }.onFailure { YLog.error(it) }
     }
@@ -671,41 +677,40 @@ class LyriconHook : RoxyHooker() {
             }
 
             override fun onSongChanged(song: Song?) {
-                if (song == null) return
-                scope.launch {
-                    runCatching {
-                        song.id
-                        val lrc = lyricParser.toLrc(
-                            song = song,
-                            displayMode = hookPrefs.getInt(
-                                ConfigKeys.LYRIC_DISPLAY_MODE,
-                                ConfigKeys.LYRIC_DISPLAY_MODE_DEFAULT,
-                            ),
-                            showArtistBeforeFirstLine = hookPrefs.getBoolean(
-                                ConfigKeys.LYRIC_SHOW_ARTIST_BEFORE_FIRST_LINE,
-                                false,
-                            ),
-                        )
-                        latestLyricLrc = normalizeForMiuiParser(lrc)
-                        if (hookPrefs.getBoolean(ConfigKeys.MORE_DEBUG, false)) {
-                            YLog.debug("REAREye getSongLRC $latestLyricLrc")
-                            YLog.debug("onSongChanged converted LRC length=${latestLyricLrc.length}")
-                            YLog.debug("current instance size ${elements.size}")
-                        }
-                        lastLyricId = song.id
-                        lastLyricLrc = latestLyricLrc
-                        if (elements.isNotEmpty()) {
-                            elements.forEach {
-                                updateLyric(it, latestLyricLrc)
+                mainScope.launch {
+                    songUpdate?.cancel()
+                    if (song == null) {
+                        latestLyricLrc = ""
+                        lastLyricLrc = ""
+                        lastLyricId = null
+                        elements.forEach { releaseTrackLyrics(it) }
+                        return@launch
+                    }
+                    songUpdate = scope.launch {
+                        runCatching {
+                            val lrc = lyricParser.toLrc(
+                                song = song,
+                                displayMode = hookPrefs.getInt(
+                                    ConfigKeys.LYRIC_DISPLAY_MODE,
+                                    ConfigKeys.LYRIC_DISPLAY_MODE_DEFAULT,
+                                ),
+                                showArtistBeforeFirstLine = hookPrefs.getBoolean(
+                                    ConfigKeys.LYRIC_SHOW_ARTIST_BEFORE_FIRST_LINE,
+                                    false,
+                                ),
+                            )
+                            val normalized = normalizeForMiuiParser(lrc)
+                            withContext(Dispatchers.Main.immediate) {
+                                lastLyricId = song.id
+                                lastLyricLrc = normalized
+                                latestLyricLrc = if (elements.isEmpty()) normalized else ""
+                                elements.forEach { updateLyric(it, normalized) }
+                                delay(2.seconds)
+                                elements.forEach { updateLyric(it, normalized, force = false, checkId = true) }
                             }
-                            latestLyricLrc = ""
+                        }.onFailure {
+                            if (it !is kotlinx.coroutines.CancellationException) YLog.error(it)
                         }
-                        delay(2.seconds)
-                        elements.forEach {
-                            updateLyric(it, latestLyricLrc, force = false, checkId = true)
-                        }
-                    }.onFailure {
-                        YLog.error(it)
                     }
                 }
             }
@@ -714,10 +719,16 @@ class LyriconHook : RoxyHooker() {
 
             override fun onPositionChanged(position: Long) = Unit
 
-            override fun onSeekTo(position: Long) = Unit
+            override fun onSeekTo(position: Long) {
+                mainScope.launch {
+                    elements.forEach { element ->
+                        if (isManagedFullLyric(element)) queueLyricFrame(element, position)
+                    }
+                }
+            }
 
             override fun onReceiveText(text: String?) {
-                scope.launch {
+                mainScope.launch {
                     runCatching {
                         if (hookPrefs.getBoolean(ConfigKeys.MORE_DEBUG, false)) {
                             YLog.debug("onSendText $text")
@@ -741,9 +752,7 @@ class LyriconHook : RoxyHooker() {
                                     originalLines[0]
                                 }
                             }
-                            if (lyric.isNotEmpty()) {
-                                updateFallbackLyric(lyric)
-                            }
+                            updateFallbackLyric(lyric)
                         }
                     }.onFailure {
                         YLog.error(it)
@@ -757,7 +766,7 @@ class LyriconHook : RoxyHooker() {
         }
     }
 
-    private fun PackageScope.isSameSingleLineTrack(
+    private fun PackageScope.isSameTrack(
         previous: MediaMetadata,
         next: MediaMetadata
     ): Boolean {
@@ -773,40 +782,35 @@ class LyriconHook : RoxyHooker() {
                 previous.getString(MediaMetadata.METADATA_KEY_ALBUM) == next.getString(MediaMetadata.METADATA_KEY_ALBUM)
     }
 
-    private fun PackageScope.releaseSingleLineLyric(element: Any) {
+    private fun PackageScope.releaseTrackLyrics(element: Any) {
         val state = stateOf(element)
-        if (state.singleLineSession == null) return
-        // This element's media lifecycle must not invalidate replay for other music elements.
-        // Only a matching provider STOP or connection cleanup clears the global snapshot.
-        state.singleLineSession = null
-        state.singleLineMetadata = null
+        if (state.superLyricSession == null && state.tempLrc == null && state.tempLyricLine == null) return
+        clearManagedLyricState(element)
+        val ref = element.asResolver()
+        if (state.tempLrc != null) ref.firstField { name = "mLyric" }.set(null)
+        ref.firstField { name = "mLastRawLyric" }.set(null)
+        // Only a matching provider STOP clears the global replay snapshot.
+        state.superLyricSession = null
+        state.tempLrc = null
         state.tempLyricLine = null
         state.oldMediaId = null
-        val ref = element.asResolver()
-        ref.firstField { name = "mLastRawLyric" }.set(null)
-        setIndexedVariable(ref.firstField { name = "mLyricCurrentVar" }.get(), null)
-        ref.firstMethod { name = "requestUpdate"; superclass() }.invoke()
+        publishFrame(element, LyricFrame())
+        requestLyricUpdate(element)
     }
 
     private fun PackageScope.updateFallbackLyric(text: String) {
         elements.forEach { element ->
-            stateOf(element).tempLyricLine = text
             updateFallbackLine(element, text)
         }
     }
 
     private fun PackageScope.updateFallbackLine(element: Any, text: String) {
+        if (element.readFieldValue("mLyric") != null) return
         clearManagedLyricState(element)
-        val ref = element.asResolver()
-        val mLyric = ref.firstField { name = "mLyric" }.get()
-        if (mLyric != null) return
-        val mLyricCurrentVar =
-            ref.firstField { name = "mLyricCurrentVar" }.get() ?: return
-        mLyricCurrentVar.asResolver().firstMethod {
-            name = "set"
-            parameters(Any::class.java)
-        }.invoke(text)
-        ref.firstMethod { name = "requestUpdate"; superclass() }.invoke()
+        stateOf(element).tempLyricLine = text
+        // Single-line providers have no timed neighbours. Clear any previous track's window.
+        publishFrame(element, LyricFrame(current = text))
+        requestLyricUpdate(element)
     }
 
     private fun PackageScope.updateLyric(
@@ -828,21 +832,14 @@ class LyriconHook : RoxyHooker() {
             }
             return
         }
-        var vLrc = lrc
-        if (checkId) {
-            if (metadata == null) return
-            if (metadata.description.mediaId != lastLyricId) {
-                return
-            }
-            vLrc = lastLyricLrc
-        }
+        if (checkId && (lastLyricId.isNullOrBlank() || metadata?.description?.mediaId != lastLyricId)) return
         val parserClz = runCatching {
             "com.miui.maml.elements.MusicLyricParser".toClass().resolve()
         }.getOrNull() ?: "com.miui.maml.music.MusicLyricParser".toClass().resolve()
         val nLyric = parserClz.firstMethod {
             name = "parseLyric"
             parameters(String::class.java)
-        }.invoke(vLrc)
+        }.invoke(lrc)
         if (moreDebug) YLog.debug("parsed $nLyric")
         if (nLyric != null) {
             clearManagedLyricState(element)
@@ -852,31 +849,25 @@ class LyriconHook : RoxyHooker() {
             if (moreDebug) {
                 YLog.debug("Force Update Lyric")
             }
-            metadata?.also {
-                stateOf(element).oldMediaId = it.description.mediaId
-            }
             val state = stateOf(element)
-            state.tempLrc = vLrc
+            state.oldMediaId = metadata?.description?.mediaId
+            state.tempLyricLine = null
+            state.tempLrc = lrc
             if (isTakeOverBuiltinLyricHandlingEnabled()) {
                 state.managedFullLyric = true
                 ensurePreTickerRegistered(element)
-                if (queueCurrentLyricSnapshot(element)) {
-                    element.asResolver().firstMethod {
-                        name = "requestUpdate"
-                        superclass()
-                    }.invoke()
+                queueCurrentLyricSnapshot(element)
+                if (element.readField<Boolean>("mPlaying") == true) {
+                    scheduleManagedProgressTick(element, true, MIN_PROGRESS_INTERVAL_MS)
                 }
             }
         } else {
-            clearManagedLyricState(element)
+            releaseTrackLyrics(element)
         }
     }
 
     private fun PackageScope.runManagedProgressTick(element: Any) {
-        if (!isTakeOverBuiltinLyricHandlingEnabled()) {
-            clearManagedLyricState(element)
-            return
-        }
+        if (!isManagedFullLyric(element)) return
         val isPlaying = element.readField<Boolean>("mPlaying") == true
         if (!isPlaying) return
         val metadata = element.readField<MediaMetadata>("mMetadata")
@@ -905,20 +896,14 @@ class LyriconHook : RoxyHooker() {
             position.toDouble()
         )
 
-        val lyricChanged = updateLyricVarsDiff(element, position)
-        if (lyricChanged) {
-            element.asResolver().firstMethod {
-                name = "requestUpdate"
-                superclass()
-            }.invoke()
-        }
-
-        val interval = (element.readFieldOrNull<Int>("mUpdateProgressInterval")
-            ?: element.readFieldOrNull<Int>("mProgressInterval") ?: 0).toLong()
+        val offset = lyricOffset(element)
+        queueLyricFrame(element, position, offset)
+        val interval = (element.asResolver().optional(silent = true).firstMethodOrNull {
+            name = "getProgressInterval"
+        }?.invoke() as? Long ?: element.readFieldOrNull<Int>("mUpdateProgressInterval")?.toLong()
+            ?: element.readFieldOrNull<Int>("mProgressInterval")?.toLong() ?: MIN_PROGRESS_INTERVAL_MS)
             .coerceAtLeast(MIN_PROGRESS_INTERVAL_MS)
-        val lyric = element.readFieldValue("mLyric")
-        val cache = lyric?.let { getOrBuildLyricCache(element, it) }
-        val delay = cache?.let { computeNextTickDelay(it.times, position, interval) } ?: interval
+        val delay = stateOf(element).timeline?.nextDelay(position, offset, interval) ?: interval
         scheduleManagedProgressTick(element, true, delay)
     }
 
@@ -929,88 +914,63 @@ class LyriconHook : RoxyHooker() {
     ) {
         cancelManagedProgressJob(element)
         if (!isPlaying) return
-        val safeDelay = delayMs.coerceAtLeast(0L)
+        // Always suspend before scheduling the next job, including an immediate host refresh.
         val job = mainScope.launch {
-            if (safeDelay > 0L) {
-                delay(safeDelay.milliseconds)
-            }
+            delay(delayMs.coerceAtLeast(1L).milliseconds)
             runManagedProgressTick(element)
         }
         stateOf(element).managedProgressJob = job
     }
 
-    private fun PackageScope.updateLyricVarsDiff(element: Any, position: Long): Boolean {
-        val lyric = element.readFieldValue("mLyric") ?: return false
-        val cache = getOrBuildLyricCache(element, lyric) ?: return false
-        val currentIndex = findLineIndex(cache.times, position)
+    private fun lyricOffset(element: Any): Long =
+        element.asResolver().optional(silent = true).firstMethodOrNull {
+            name = "getLyricOffset"
+        }?.invoke() as? Long ?: 0L
+
+    private fun PackageScope.queueLyricFrame(element: Any, position: Long, offset: Long = lyricOffset(element)) {
+        val lyric = element.readFieldValue("mLyric") ?: return
         val state = stateOf(element)
-        val previousIndex = state.pendingSnapshot?.lineIndex ?: state.lastLineIndex
-
-        if (currentIndex == previousIndex) {
-            return false
+        synchronized(state) {
+            if (!state.managedFullLyric) return
+            if (state.cachedLyric !== lyric) {
+                val times = lyric.invokeMethod("getTimeArr") as? IntArray ?: return
+                @Suppress("UNCHECKED_CAST")
+                val lines = lyric.invokeMethod("getStringArr") as? List<CharSequence> ?: return
+                state.timeline = ManagedLyricTimeline(times, lines)
+                state.cachedLyric = lyric
+                state.lastFrame = null
+            }
+            val frame = state.timeline?.frameAt(position, offset) ?: return
+            if (frame == (state.pendingSnapshot ?: state.lastFrame)) return
+            state.pendingSnapshot = frame
         }
-
-        state.pendingSnapshot = buildLyricSnapshot(lyric, cache, currentIndex, position)
-        return true
+        requestLyricUpdate(element)
     }
 
-    private fun PackageScope.buildLyricSnapshot(
-        lyric: Any,
-        cache: LyricCache,
-        currentIndex: Int,
-        position: Long
-    ): PendingLyricSnapshot {
-        val currentText = cache.lines.getOrNull(currentIndex)?.toString()
-        val lastLine = lyric.invokeMethod("getLastLine", position)
-        return PendingLyricSnapshot(
-            lineIndex = currentIndex,
-            currentText = currentText,
-            beforeText = lyric.invokeMethod("getBeforeLines", position),
-            afterText = lyric.invokeMethod("getAfterLines", position),
-            lastText = lastLine,
-            nextText = lyric.invokeMethod("getNextLine", position),
-            lineProgress = computeLineProgress(cache.times, currentIndex, position)
-        )
+    private fun requestLyricUpdate(element: Any) {
+        element.asResolver().firstMethod { name = "requestUpdate"; superclass() }.invoke()
     }
 
     private fun PackageScope.applyPendingLyricSnapshot(element: Any) {
         val state = stateOf(element)
-        val snapshot = state.pendingSnapshot ?: return
-        setIndexedVariable(element.readFieldValue("mLyricCurrentVar"), snapshot.currentText)
-        setIndexedVariable(element.readFieldValue("mLyricBeforeVar"), snapshot.beforeText)
-        setIndexedVariable(element.readFieldValue("mLyricAfterVar"), snapshot.afterText)
-        setIndexedVariable(element.readFieldValue("mLyricLastVar"), snapshot.lastText)
-        setIndexedVariable(element.readFieldValue("mLyricPrevVar"), snapshot.lastText)
-        setIndexedVariable(element.readFieldValue("mLyricNextVar"), snapshot.nextText)
-        setIndexedVariable(
-            element.readFieldOrNull("mLyricCurrentLineProgressVar")
-                ?: element.readFieldOrNull("mLyricProgressVar"),
-            snapshot.lineProgress
-        )
-        state.lastLineIndex = snapshot.lineIndex
-        state.pendingSnapshot = null
+        synchronized(state) {
+            val frame = state.pendingSnapshot ?: return
+            state.pendingSnapshot = null
+            publishFrame(element, frame, includeText = frame.index != state.lastFrame?.index)
+            state.lastFrame = frame
+        }
     }
 
-    private fun PackageScope.getOrBuildLyricCache(element: Any, lyric: Any): LyricCache? {
-        val state = stateOf(element)
-        val cachedLyric = state.cachedLyric
-        if (cachedLyric === lyric) {
-            val times = state.cachedTimes
-            val lines = state.cachedLines
-            if (times != null && lines != null) {
-                return LyricCache(times, lines)
+    private fun PackageScope.publishFrame(element: Any, frame: LyricFrame, includeText: Boolean = true) {
+        frame.publish(includeText) { field, value ->
+            val variable = when (field) {
+                "mLyricProgressVar" -> element.readFieldOrNull<Any>(field)
+                    ?: element.readFieldOrNull<Any>("mLyricCurrentLineProgressVar")
+                "mLyricNextNextVar", "mLyricLineIndexVar", "mLyricPrevVar" -> element.readFieldOrNull<Any>(field)
+                else -> element.readFieldValue(field)
             }
+            setIndexedVariable(variable, value)
         }
-
-        val times = (lyric.invokeMethod("getTimeArr") as? IntArray) ?: return null
-
-        @Suppress("UNCHECKED_CAST")
-        val lines = (lyric.invokeMethod("getStringArr") as? List<CharSequence>) ?: return null
-        state.cachedLyric = lyric
-        state.cachedTimes = times
-        state.cachedLines = lines
-        state.lastLineIndex = Int.MIN_VALUE
-        return LyricCache(times, lines)
     }
 
     private fun PackageScope.isManagedFullLyric(element: Any): Boolean {
@@ -1030,13 +990,13 @@ class LyriconHook : RoxyHooker() {
 
     private fun PackageScope.clearManagedLyricState(element: Any) {
         cancelManagedProgressJob(element)
-        stateOf(element).apply {
-            managedFullLyric = false
-            cachedLyric = null
-            cachedTimes = null
-            cachedLines = null
-            lastLineIndex = Int.MIN_VALUE
-            pendingSnapshot = null
+        val state = stateOf(element)
+        synchronized(state) {
+            state.managedFullLyric = false
+            state.cachedLyric = null
+            state.timeline = null
+            state.lastFrame = null
+            state.pendingSnapshot = null
         }
         unregisterPreTicker(element)
     }
@@ -1125,11 +1085,10 @@ class LyriconHook : RoxyHooker() {
         return removed
     }
 
-    private fun PackageScope.queueCurrentLyricSnapshot(element: Any): Boolean {
-        val musicController = element.readFieldValue("mMusicController") ?: return false
-        val position = (musicController.invokeMethod("getPosition") as? Long) ?: return false
-        if (position < 0) return false
-        return updateLyricVarsDiff(element, position)
+    private fun PackageScope.queueCurrentLyricSnapshot(element: Any) {
+        val controller = element.readFieldValue("mMusicController") ?: return
+        val position = controller.invokeMethod("getPosition") as? Long ?: return
+        if (position >= 0) queueLyricFrame(element, position)
     }
 
     private inline fun <reified T> Any.readField(name: String): T? {
@@ -1161,52 +1120,6 @@ class LyriconHook : RoxyHooker() {
         return asResolver().firstMethod { this.name = name }.invoke(*args)
     }
 
-    private fun PackageScope.computeNextTickDelay(
-        times: IntArray,
-        position: Long,
-        fallbackInterval: Long
-    ): Long {
-        if (times.isEmpty()) return fallbackInterval
-        val currentIndex = findLineIndex(times, position)
-        val nextIndex = if (currentIndex < 0) 0 else currentIndex + 1
-        if (nextIndex !in times.indices) return fallbackInterval
-        val nextLineDelay =
-            (times[nextIndex].toLong() - position).coerceAtLeast(MIN_PROGRESS_INTERVAL_MS)
-        return minOf(fallbackInterval, nextLineDelay)
-    }
-
-    private fun PackageScope.computeLineProgress(
-        times: IntArray,
-        currentIndex: Int,
-        position: Long
-    ): Double {
-        if (times.isEmpty() || currentIndex < 0) return 0.0
-        if (currentIndex >= times.lastIndex) {
-            return ((position - times.last().toLong()) / LAST_LINE_DURATION_MS.toDouble())
-                .coerceIn(0.0, 1.0)
-        }
-        val lineStart = times[currentIndex].toLong()
-        val lineEnd = times[currentIndex + 1].toLong()
-        if (lineEnd <= lineStart) return 0.0
-        return ((position - lineStart).toDouble() / (lineEnd - lineStart).toDouble())
-            .coerceIn(0.0, 1.0)
-    }
-
-    private fun PackageScope.findLineIndex(times: IntArray, position: Long): Int {
-        if (times.isEmpty() || position < times.first().toLong()) return -1
-        var left = 0
-        var right = times.lastIndex
-        while (left <= right) {
-            val middle = (left + right) ushr 1
-            if (times[middle].toLong() <= position) {
-                left = middle + 1
-            } else {
-                right = middle - 1
-            }
-        }
-        return right
-    }
-
     private fun PackageScope.normalizeForMiuiParser(rawLrc: String): String {
         if (rawLrc.isEmpty()) return rawLrc
         return rawLrc
@@ -1215,97 +1128,24 @@ class LyriconHook : RoxyHooker() {
             .replace("\n", "\r\n")
     }
 
-    private data class LyricCache(
-        val times: IntArray,
-        val lines: List<CharSequence>
-    ) {
-        override fun equals(other: Any?): Boolean {
-            if (this === other) return true
-            if (javaClass != other?.javaClass) return false
-
-            other as LyricCache
-
-            if (!times.contentEquals(other.times)) return false
-            if (lines != other.lines) return false
-
-            return true
-        }
-
-        override fun hashCode(): Int {
-            var result = times.contentHashCode()
-            result = 31 * result + lines.hashCode()
-            return result
-        }
-    }
-
-    private data class PendingLyricSnapshot(
-        val lineIndex: Int,
-        val currentText: String?,
-        val beforeText: Any?,
-        val afterText: Any?,
-        val lastText: Any?,
-        val nextText: Any?,
-        val lineProgress: Double,
-    )
-
     private data class MetadataCompareToken(
         val mediaId: String?,
         val title: String?
     )
 
-    private data class ManagedElementState(
-        var tempLrc: String? = null,
-        var tempLyricLine: String? = null,
-        var oldMediaId: String? = null,
-        var managedFullLyric: Boolean = false,
-        var cachedLyric: Any? = null,
-        var cachedTimes: IntArray? = null,
-        var cachedLines: List<CharSequence>? = null,
-        var lastLineIndex: Int = Int.MIN_VALUE,
-        var managedProgressJob: Job? = null,
-        var pendingSnapshot: PendingLyricSnapshot? = null,
-        var preTicker: Any? = null,
-    ) {
-        var singleLineSession: SuperLyricSession? = null
-        var singleLineMetadata: MediaMetadata? = null
-
-        override fun equals(other: Any?): Boolean {
-            if (this === other) return true
-            if (javaClass != other?.javaClass) return false
-
-            other as ManagedElementState
-
-            if (managedFullLyric != other.managedFullLyric) return false
-            if (lastLineIndex != other.lastLineIndex) return false
-            if (tempLrc != other.tempLrc) return false
-            if (tempLyricLine != other.tempLyricLine) return false
-            if (oldMediaId != other.oldMediaId) return false
-            if (cachedLyric != other.cachedLyric) return false
-            if (!cachedTimes.contentEquals(other.cachedTimes)) return false
-            if (cachedLines != other.cachedLines) return false
-            if (managedProgressJob != other.managedProgressJob) return false
-            if (pendingSnapshot != other.pendingSnapshot) return false
-            if (preTicker != other.preTicker) return false
-
-            return true
-        }
-
-        override fun hashCode(): Int {
-            var result = managedFullLyric.hashCode()
-            result = 31 * result + lastLineIndex
-            result = 31 * result + (tempLrc?.hashCode() ?: 0)
-            result = 31 * result + (tempLyricLine?.hashCode() ?: 0)
-            result = 31 * result + (oldMediaId?.hashCode() ?: 0)
-            result = 31 * result + (cachedLyric?.hashCode() ?: 0)
-            result = 31 * result + (cachedTimes?.contentHashCode() ?: 0)
-            result = 31 * result + (cachedLines?.hashCode() ?: 0)
-            result = 31 * result + (managedProgressJob?.hashCode() ?: 0)
-            result = 31 * result + (pendingSnapshot?.hashCode() ?: 0)
-            result = 31 * result + (preTicker?.hashCode() ?: 0)
-            return result
-        }
+    private class ManagedElementState {
+        var tempLrc: String? = null
+        var tempLyricLine: String? = null
+        var oldMediaId: String? = null
+        var managedFullLyric = false
+        var cachedLyric: Any? = null
+        var timeline: ManagedLyricTimeline? = null
+        var lastFrame: LyricFrame? = null
+        var managedProgressJob: Job? = null
+        var pendingSnapshot: LyricFrame? = null
+        var preTicker: Any? = null
+        var superLyricSession: SuperLyricSession? = null
     }
-
 
     private fun PackageScope.resolveMusicControlScreenElementProgressUpdateRunnableClassName(
         bridge: DexKitCacheBridge.RecyclableBridge,
@@ -1347,6 +1187,5 @@ class LyriconHook : RoxyHooker() {
             "android.media.metadata.DISPLAY_DESCRIPTION"
         private const val DURATION_METADATA = "android.media.metadata.DURATION"
         private const val MIN_PROGRESS_INTERVAL_MS = 100L
-        private const val LAST_LINE_DURATION_MS = 8000L
     }
 }

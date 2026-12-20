@@ -155,6 +155,19 @@ class NativePickerMusicCandidateTest {
         }
         compose.onAllNodesWithText(text, useUnmergedTree = true).assertCountEquals(1)
     }
+    @Test fun immersiveLyricsOpensItsOwnAppPicker() {
+        val category = hk.uwu.reareye.ui.components.config.buildMoreCategories(REAREyeConfig)
+            .single { it.group.id == "music_lyrics" }.category
+        for (backend in MixUiBackend.entries) {
+            open(backend, category.children, pageTitle = "音乐与歌词")
+            val row = compose.onNodeWithText(label(R.string.lyric_extra_apps), useUnmergedTree = true)
+            row.performScrollTo(); frames()
+            row.assertIsDisplayed()
+            windowCapture("$backend-immersive-lyrics")
+            row.performTouchInput { click() }; frames()
+            assertEquals(listOf("apps:${ConfigKeys.LYRIC_EXTRA_APPS}"), opened)
+        }
+    }
     @Test fun captureActualMusicPickerAndDescriptions() {
         val category = hk.uwu.reareye.ui.components.config.buildMoreCategories(REAREyeConfig)
             .single { it.group.id == "music_lyrics" }.category

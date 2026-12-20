@@ -76,6 +76,7 @@ internal val MoreConfigGroups = listOf(
             ConfigKeys.HOOK_MUSIC_CONTROLS_WHITELIST,
             ConfigKeys.MUSIC_CONTROLS_WHITELIST_APPS,
             ConfigKeys.HOOK_MUSIC_CONTROLS_FORCE_UPDATE,
+            ConfigKeys.LYRIC_EXTRA_APPS,
             ConfigKeys.LYRIC_DISPLAY_MODE,
             ConfigKeys.LYRIC_SHOW_ARTIST_BEFORE_FIRST_LINE,
             ConfigKeys.LYRIC_PROVIDER,

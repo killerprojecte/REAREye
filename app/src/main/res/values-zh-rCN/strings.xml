@@ -323,6 +323,8 @@
     <string name="background_lock_apps_desc">以系统用户的身份锁定选中应用的进程</string>
     <string name="enable_music_control_force_update">启用强制更新音乐控件</string>
     <string name="enable_music_control_force_update_desc">在曲目发生变化时强制更新音乐控件</string>
+    <string name="lyric_extra_apps">沉浸式歌词额外应用</string>
+    <string name="lyric_extra_apps_desc">系统已支持的应用无需添加。歌词由播放器或歌词服务提供，保存后重启背屏应用生效。</string>
     <string name="lyric_display_mode">歌词显示模式</string>
     <string name="lyric_display_mode_desc">仅在 Lyricon 的部分提供器中生效，选择背屏歌词中要显示的内容</string>
     <string name="lyric_display_mode_original">原文</string>

@@ -323,6 +323,8 @@
     <string name="background_lock_apps_desc">Lock the selected application process as a system user</string>
     <string name="enable_music_control_force_update">Enable Music Controls Forced Update</string>
     <string name="enable_music_control_force_update_desc">Force update music controls when track changes</string>
+    <string name="lyric_extra_apps">Additional apps for immersive lyrics</string>
+    <string name="lyric_extra_apps_desc">Apps supported by the system don’t need to be added. The player or a lyrics service must provide lyrics. Restart the rear screen app after saving.</string>
     <string name="lyric_display_mode">Lyric Display Mode</string>
     <string name="lyric_display_mode_desc">Only applies to some Lyricon providers. Choose which lyric content should be shown on the rear screen</string>
     <string name="lyric_display_mode_original">Original</string>

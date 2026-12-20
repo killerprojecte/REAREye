@@ -11,6 +11,8 @@ import com.hchen.superlyricapi.model.Line
 import com.hchen.superlyricapi.model.Lyric
 import com.hchen.superlyricapi.model.PlaybackState
 import com.hchen.superlyricapi.model.Stop
+import hk.uwu.reareye.hook.scopes.subscreencenter.modules.lyrics.LyricFrame
+import hk.uwu.reareye.hook.scopes.subscreencenter.modules.lyrics.SuperLyricFrames
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -211,8 +213,58 @@ class SuperLyricConnectionTest {
         override fun unregister(listener: LyricListener) = true
         override fun unregisterAll() = error("Must only remove our listener")
         override fun isRegistered(listener: LyricListener) = false
-        override fun latest(): LyricView? = null
+        var replay: LyricView? = null
+        override fun latest(): LyricView? = replay
         override fun lastStop(): Stop? = null
+    }
+
+    @Test fun modernDocumentPublishesNeighboursOnReplaySeekAndTranslationChange() {
+        val receiver = MappingReceiver()
+        val lyric = Lyric("song", "title", "", "", 5000L, listOf(
+            Line("one\n一", 1000L, 2000L),
+            Line("two", 2000L, 3000L, null, "二", null),
+            Line("three", 3000L, 4000L),
+            Line("four\r\n四", 4000L, 5000L),
+        ))
+        fun view(index: Int, position: Long) = LyricView(lyric, index, position, 1f, PlaybackState.PAUSED, "player")
+        receiver.replay = view(1, 2500L)
+        val received = mutableListOf<SuperLyricSnapshot>()
+        SuperLyricConnection(received::add, {}) { ModernSuperLyricBackend(receiver) }.register()
+        val frames = SuperLyricFrames()
+        assertEquals(LyricFrame(1, "two", "one", "three", "four", "one", "three\r\nfour", 0.5),
+            frames.render(received.single(), false))
+        assertEquals(LyricFrame(1, "二", "一", "three", "四", "一", "three\r\n四", 0.5),
+            frames.render(received.single(), true))
+        receiver.listener.onLyric(view(3, 4500L))
+        assertEquals(LyricFrame(3, "four", "three", before = "one\r\ntwo\r\nthree", progress = 0.5),
+            frames.render(received.last(), false))
+        receiver.listener.onLyric(view(0, 1000L))
+        assertSame(received.first().rows, received.last().rows)
+        assertEquals(LyricFrame(0, "one", next = "two", nextNext = "three", after = "two\r\nthree\r\nfour"),
+            frames.render(received.last(), false))
+        receiver.listener.onLyric(view(-1, 0L))
+        assertEquals(LyricFrame(next = "one", nextNext = "two", after = "one\r\ntwo\r\nthree\r\nfour\r\n"),
+            frames.render(received.last(), false))
+        val other = Lyric("other", "", "", "", 0L, listOf(Line("only", 0L, 100L)))
+        receiver.listener.onLyric(LyricView(other, 0, 0L, 1f, null, "player"))
+        assertEquals(LyricFrame(current = "only"), frames.render(received.last(), false))
+    }
+
+    @Test fun legacyIndexWinsWithoutTimestampsAndDirectTranslationOverridesOnlyCurrentLine() {
+        val projection = LegacyLyricProjection()
+        val frames = SuperLyricFrames()
+        val data = SuperLyricData().setLyricId("song").setAllLyrics(arrayOf(
+            SuperLyricLine("one").setTranslation("一"), SuperLyricLine("two"), SuperLyricLine("three"),
+        )).setCurrentLyricIndex(0)
+        val first = projection.project("player", data)
+        assertEquals("two", frames.render(first, true).next)
+        val delta = SuperLyricData().setLyricId("song").setCurrentLyricIndex(1)
+            .setTranslation(SuperLyricLine("二"))
+        val second = projection.project("player", delta)
+        assertSame(first.rows, second.rows)
+        assertEquals(LyricFrame(1, "二", "一", "three", before = "一", after = "three"), frames.render(second, true))
+        val single = SuperLyricData().setLyricId("other").setLyric(SuperLyricLine("single"))
+        assertEquals(LyricFrame(current = "single"), frames.render(projection.project("player", single), false))
     }
 
     @Test fun modernPausedAndUnknownStateStillDeliverTextWithUnknownPublisher() {

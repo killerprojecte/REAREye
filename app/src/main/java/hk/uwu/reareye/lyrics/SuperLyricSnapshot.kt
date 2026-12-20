@@ -18,17 +18,39 @@ internal data class SuperLyricSession(
     }
 }
 
+internal data class SuperLyricRow(
+    val text: String?,
+    val translation: String?,
+    val start: Long,
+    val end: Long,
+) {
+    fun displayText(showTranslation: Boolean) = displayText(text, translation, showTranslation)
+}
+
 internal data class SuperLyricSnapshot(
     val session: SuperLyricSession,
     val text: String?,
     val translation: String?,
+    val rows: List<SuperLyricRow?> = emptyList(),
+    val index: Int = -1,
+    val position: Long = -1L,
 ) {
-    /** Keep the existing original/translation preference, including embedded second-line fallback. */
-    fun displayText(showTranslation: Boolean): String {
-        val original = text.orEmpty().replace("\r\n", "\n").replace('\r', '\n')
-        if (!showTranslation) return original.substringBefore('\n').takeUnless { it.isBlank() }.orEmpty()
-        return translation?.takeIf { it.isNotBlank() }
-            ?: original.split('\n').getOrNull(1)?.takeIf { it.isNotBlank() }
-            ?: original.takeUnless { it.isBlank() }.orEmpty()
+    fun displayText(showTranslation: Boolean) = displayText(text, translation, showTranslation)
+
+    fun lineProgress(): Double {
+        val row = rows.getOrNull(index) ?: return 0.0
+        if (position < 0 || row.start < 0 || position <= row.start) return 0.0
+        val end = row.end.takeIf { it > row.start }
+            ?: rows.getOrNull(index + 1)?.start?.takeIf { it > row.start } ?: return 0.0
+        return ((position - row.start).toDouble() / (end - row.start)).coerceAtMost(1.0)
     }
+}
+
+/** Apply the same preference to the current line and its neighbours. */
+private fun displayText(text: String?, translation: String?, showTranslation: Boolean): String {
+    val original = text.orEmpty().replace("\r\n", "\n").replace('\r', '\n')
+    if (!showTranslation) return original.substringBefore('\n').takeUnless { it.isBlank() }.orEmpty()
+    return translation?.takeIf { it.isNotBlank() }
+        ?: original.split('\n').getOrNull(1)?.takeIf { it.isNotBlank() }
+        ?: original.takeUnless { it.isBlank() }.orEmpty()
 }
