@@ -51,8 +51,11 @@ class AppVersionGateTest {
     }
 
     @Test
-    fun outdatedRearScreenIsStillBlocked() {
-        assertEquals(listOf(rear.packageName), evaluate(installed(rear, 1)).map { it.packageName })
+    fun outdatedRearScreenShowsConfiguredMinimum() {
+        val minimum = rear.requiredVersionCode
+        val violation = evaluate(installed(rear, minimum - 1)).single()
+        assertEquals(rear.packageName, violation.packageName)
+        assertEquals("$minimum (${rear.requiredVersionName})", violation.requiredVersionText)
     }
 
     @Test

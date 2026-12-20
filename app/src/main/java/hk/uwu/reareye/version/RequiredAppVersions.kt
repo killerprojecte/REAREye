@@ -16,12 +16,14 @@ import hk.uwu.reareye.version.RequiredAppVersions.requirements
  * @param inclusive `true` when [requiredVersionCode] itself is acceptable, `false` when the
  * installed code must be strictly greater.
  * @param prerequisitePackageName package that must be installed for this requirement to apply.
+ * @param requiredVersionName release label for the reminder dialog only.
  */
 data class RequiredAppVersion(
     val packageName: String,
     val requiredVersionCode: Long,
     val inclusive: Boolean = false,
     val prerequisitePackageName: String? = null,
+    val requiredVersionName: String? = null,
 ) {
     fun isSatisfiedBy(versionCode: Long): Boolean =
         if (inclusive) versionCode >= requiredVersionCode else versionCode > requiredVersionCode
@@ -43,8 +45,9 @@ object RequiredAppVersions {
         // writes, so running against them silently corrupts cards / wallpapers.
         RequiredAppVersion(
             packageName = SUBSCREEN_CENTER_PACKAGE,
-            requiredVersionCode = 426_091_816L,
-            inclusive = true
+            requiredVersionCode = 426_121_015L,
+            requiredVersionName = "RELEASE-1.0.2612101509",
+            inclusive = true,
         ),
         RequiredAppVersion(
             packageName = "com.android.thememanager",
@@ -78,24 +81,17 @@ data class AppVersionViolation(
     val currentVersionName: String?,
     val requiredVersionCode: Long,
     val inclusive: Boolean,
+    val requiredVersionName: String? = null,
 ) {
     /** Minimum acceptable version, formatted for display next to the current one. */
     val requiredVersionText: String
-        get() = buildString {
-            if (!inclusive) append("> ")
-            append(requiredVersionCode)
-        }
+        get() = (if (inclusive) "" else "> ") + versionText(requiredVersionCode, requiredVersionName)
 
-    /** Current version, with `versionName` appended when the system exposes one. */
     val currentVersionText: String
-        get() = buildString {
-            append(currentVersionCode)
-            currentVersionName?.takeIf { it.isNotBlank() }?.let {
-                append(" (")
-                append(it)
-                append(")")
-            }
-        }
+        get() = versionText(currentVersionCode, currentVersionName)
+
+    private fun versionText(code: Long, name: String?): String =
+        if (name.isNullOrBlank()) code.toString() else "$code ($name)"
 }
 
 /**
@@ -140,6 +136,7 @@ object AppVersionGate {
                 currentVersionCode = installed.versionCode,
                 currentVersionName = installed.versionName,
                 requiredVersionCode = requirement.requiredVersionCode,
+                requiredVersionName = requirement.requiredVersionName,
                 inclusive = requirement.inclusive,
             )
         }
