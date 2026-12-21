@@ -624,9 +624,13 @@ class LyriconHook : RoxyHooker() {
                 state.tempLyricLine = null
                 element.asResolver().firstField { name = "mLyric" }.set(null)
                 state.superLyricSession = snapshot.session
+                // New session: allow the new track's title/artist to be written.
+                state.appliedTitle = null
+                state.appliedArtist = null
             }
             state.currentWords = snapshot.words.takeIf { wordMode != 0 && it.isNotEmpty() }
             publishDirectFrame(element, frame)
+            publishSuperLyricTitle(element, snapshot)
             if (hookPrefs.getBoolean(ConfigKeys.MORE_DEBUG, false)) {
                 YLog.debug("onSuperLyric ${snapshot.session}: index=${frame.index}, rows=${snapshot.rows.size}")
             }
@@ -755,6 +759,11 @@ class LyriconHook : RoxyHooker() {
                                 lastLyricLrc = normalized
                                 lyricWords = timings.orEmpty()
                                 latestLyricLrc = if (elements.isEmpty()) normalized else ""
+                                if (isTitleFromProviderEnabled()) {
+                                    elements.forEach {
+                                        publishProviderTitle(it, song.name, song.artist)
+                                    }
+                                }
                                 elements.forEach { updateLyric(it, normalized) }
                                 delay(2.seconds)
                                 elements.forEach { updateLyric(it, normalized, force = false, checkId = true) }
@@ -845,6 +854,8 @@ class LyriconHook : RoxyHooker() {
         state.tempLrc = null
         state.tempLyricLine = null
         state.oldMediaId = null
+        state.appliedTitle = null
+        state.appliedArtist = null
         publishDirectFrame(element, LyricFrame())
     }
 
@@ -1004,6 +1015,47 @@ class LyriconHook : RoxyHooker() {
         publishFrame(element, frame)
         requestLyricUpdate(element, frame, state.lastFrame)
         state.lastFrame = frame
+    }
+
+    /**
+     * SuperLyric 的 Lyric 自带 title/artist（发布端校验 title 非空），优先于系统 MediaMetadata。
+     * 只在值变化时才写界面变量，进度回调不会反复触碰 mTitleVar。
+     */
+    private fun PackageScope.publishSuperLyricTitle(element: Any, snapshot: SuperLyricSnapshot) {
+        if (!isTitleFromProviderEnabled()) return
+        publishProviderTitle(element, snapshot.title, snapshot.artist)
+    }
+
+    /**
+     * 从当前歌词提供器取到的标题/歌手写入 mTitleVar/mArtistVar，覆盖被蓝牙歌词污染的 MediaMetadata。
+     * 只在值变化时写，进度回调不会反复触碰界面变量。
+     */
+    private fun PackageScope.publishProviderTitle(element: Any, rawTitle: String?, rawArtist: String?) {
+        val title = rawTitle?.takeIf { it.isNotBlank() } ?: return
+        val artist = rawArtist?.takeIf { it.isNotBlank() }
+        val state = stateOf(element)
+        val titleChanged = state.appliedTitle != title
+        val artistChanged = artist != null && state.appliedArtist != artist
+        if (!titleChanged && !artistChanged) return
+        if (titleChanged) {
+            val target = state.titleVar ?: element.readFieldOrNull<Any>("mTitleVar")
+                ?.also { state.titleVar = it }
+            target?.let { setIndexedVariable(it, title) }
+            state.appliedTitle = title
+        }
+        if (artistChanged) {
+            val target = state.artistVar ?: element.readFieldOrNull<Any>("mArtistVar")
+                ?.also { state.artistVar = it }
+            target?.let { setIndexedVariable(it, artist) }
+            state.appliedArtist = artist
+        }
+        val root = state.rootForUpdate ?: (element.readSuperFieldValue("mRoot") ?: element)
+            .also { state.rootForUpdate = it }
+        root.asResolver().firstMethod { name = "requestUpdate"; superclass() }.invoke()
+    }
+
+    private fun PackageScope.isTitleFromProviderEnabled(): Boolean {
+        return hookPrefs.getBoolean(ConfigKeys.HOOK_TITLE_FROM_LYRIC_PROVIDER, false)
     }
 
     private fun PackageScope.applyPendingLyricSnapshot(element: Any) {
@@ -1197,6 +1249,14 @@ class LyriconHook : RoxyHooker() {
         var pendingSnapshot: LyricFrame? = null
         var preTicker: Any? = null
         var superLyricSession: SuperLyricSession? = null
+        /** SuperLyric title/artist 已写入时的值，用于判重，避免进度回调重复触碰界面变量。 */
+        var appliedTitle: String? = null
+        var appliedArtist: String? = null
+        /** 缓存 mTitleVar/mArtistVar 的字段引用，避免每次切歌重新反射查找。 */
+        var titleVar: Any? = null
+        var artistVar: Any? = null
+        /** 缓存 mRoot.requestUpdate 的调用目标，避免每次切歌重新反射查找。 */
+        var rootForUpdate: Any? = null
 
         fun stopAodFrames(element: Any) {
             aodFrames?.stop(element)

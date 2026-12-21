@@ -743,6 +743,8 @@
     <string name="home_easter_egg_mifans_activated">我真的是服了小米了</string>
     <string name="lyric_remove_native_lyrics">移除由原生API提供的歌词</string>
     <string name="lyric_remove_native_lyrics_desc">将会移除掉通过小米歌词元数据提供的歌词信息</string>
+    <string name="lyric_title_from_provider">从歌词获取器获取标题</string>
+    <string name="lyric_title_from_provider_desc">从当前选择的歌词获取器获取歌曲标题与歌手，替代被蓝牙歌词污染的媒体元数据</string>
     <string name="lyric_skip_unchanged_title_update">跳过仅曲名变化的元数据更新</string>
     <string name="lyric_skip_unchanged_title_update_desc">当 媒体ID 未变化且仅曲名发生变化时，忽略此次更新，避免蓝牙歌词干扰歌词模块</string>
     <string name="lyric_take_over_builtin_handling">接管内置歌词处理逻辑</string>

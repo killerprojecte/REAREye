@@ -127,6 +127,8 @@ object ConfigKeys {
     const val SUPER_LYRIC_DISPLAY_MODE = "super_lyric_display_mode"
     val SUPER_LYRIC_DISPLAY_MODE_DEFAULT = LyricParser.DisplayMode.ORIGINAL.mask
     const val HOOK_REMOVE_NATIVE_LYRIC_SUPPORT = "enable_remove_native_lyric_support"
+    /** 从歌词提供器（SuperLyric / Lyricon）获取标题，覆盖被蓝牙歌词污染的 MediaMetadata 标题。 */
+    const val HOOK_TITLE_FROM_LYRIC_PROVIDER = "enable_title_from_lyric_provider"
     const val HOOK_SKIP_UNCHANGED_MEDIA_TITLE_UPDATE = "enable_skip_unchanged_media_title_update"
     const val HOOK_TAKE_OVER_BUILTIN_LYRIC_HANDLING =
         "enable_take_over_builtin_lyric_handling"
@@ -524,6 +526,12 @@ val REAREyeConfig = listOf(
                         key = ConfigKeys.HOOK_REMOVE_NATIVE_LYRIC_SUPPORT,
                         titleRes = R.string.lyric_remove_native_lyrics,
                         descriptionRes = R.string.lyric_remove_native_lyrics_desc,
+                        type = ConfigType.BooleanVal(defaultValue = false)
+                    ),
+                    ConfigItem(
+                        key = ConfigKeys.HOOK_TITLE_FROM_LYRIC_PROVIDER,
+                        titleRes = R.string.lyric_title_from_provider,
+                        descriptionRes = R.string.lyric_title_from_provider_desc,
                         type = ConfigType.BooleanVal(defaultValue = false)
                     ),
                     ConfigItem(

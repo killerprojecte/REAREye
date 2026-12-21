@@ -38,6 +38,10 @@ internal data class SuperLyricSnapshot(
     val index: Int = -1,
     val position: Long = -1L,
     val words: List<Word> = rows.getOrNull(index)?.words.orEmpty(),
+    /** SuperLyric 的 Lyric.title 必填非空，优先用于背屏标题，避免被蓝牙歌词污染的 MediaMetadata 覆盖。 */
+    val title: String? = null,
+    /** SuperLyric 的 artist，可传空串，空串视为未知。 */
+    val artist: String? = null,
 ) {
     fun displayText(showTranslation: Boolean) = displayText(text, translation, showTranslation)
 
