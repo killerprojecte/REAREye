@@ -1,68 +1,117 @@
 package hk.uwu.reareye.hook.scopes.subscreencenter.modules.rearwidget
 
 import android.graphics.Bitmap
+import android.graphics.Rect
+import android.view.PixelCopy
 import android.view.View
-import hk.uwu.reareye.hook.scopes.subscreencenter.modules.hardwareImageSources
-import hk.uwu.reareye.hook.scopes.subscreencenter.modules.withSoftwareImageBitmaps
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
-/** Called on the UI thread. Only the immutable bitmap readback runs off-thread. */
+/** Sample the displayed frame, never redraw a live MAML tree or read back its source textures. */
 internal class PanelColorSampler(
-    private val currentView: (View) -> View?,
-    private val sample: (View) -> Unit,
-    private val onFailure: (Exception) -> Unit,
-    private val worker: CoroutineDispatcher = Dispatchers.Default.limitedParallelism(1),
+    private val current: (View) -> Card?,
+    private val apply: (View, Card, Int) -> Unit,
+    private val onFailure: (String) -> Unit,
 ) : AutoCloseable {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val pending = mutableMapOf<View, Request>()
-    private class Request(val view: View, val sources: Set<Bitmap>, val job: Job)
+    class Card(val widget: Any, val view: View) {
+        fun matches(other: Card?) = widget === other?.widget && view === other.view
+    }
 
+    private val pending = mutableMapOf<View, Card>()
+    @Volatile private var closed = false
+
+    // Called on the host main thread, including the callback after a cache write.
     fun deferIfNeeded(panel: View): Boolean {
-        val view = currentView(panel)
-        val sources = view?.hardwareImageSources().orEmpty()
-        val previous = pending[panel]
-        if (previous != null) {
-            if (previous.view === view && previous.sources == sources) return true
+        val card = current(panel)
+        if (card == null) {
             pending.remove(panel)
-            previous.job.cancel()
+            return false
         }
-        if (view == null || sources.isEmpty()) return false
-
-        val job = scope.launch {
+        if (closed || card.matches(pending[panel])) return true
+        pending.remove(panel)
+        if (!panel.isAttachedToWindow) return true
+        pending[panel] = card
+        // The host may select the next card before the final animation frame is submitted.
+        panel.postOnAnimation {
+            if (!isCurrent(panel, card)) return@postOnAnimation
+            val view = card.view
+            val rect = view.windowRect()
+            val width = rect.width() / 10
+            val height = rect.height() / 10
+            if (width < 20 || height < 20 || !view.isShown) {
+                pending.remove(panel)
+                return@postOnAnimation
+            }
+            val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
             try {
-                val copies = withContext(worker) {
-                    sources.associateWith { source ->
-                        ensureActive()
-                        checkNotNull(source.copy(Bitmap.Config.ARGB_8888, false)) {
-                            "Unable to copy panel bitmap"
+                val request = PixelCopy.Request.Builder.ofWindow(view)
+                    .setSourceRect(Rect(rect))
+                    .setDestinationBitmap(bitmap)
+                    .build()
+                PixelCopy.request(request, panel.context.mainExecutor) { result ->
+                    try {
+                        if (!isCurrent(panel, card)) return@request
+                        pending.remove(panel)
+                        if (result.status != PixelCopy.SUCCESS) {
+                            onFailure("PixelCopy status=${result.status}")
+                        } else if (view.isShown && view.windowRect() == rect) {
+                            panelDarkMask(bitmap)?.let { apply(panel, card, it) }
                         }
+                    } catch (e: ReflectiveOperationException) {
+                        onFailure("Cannot apply host color mask: ${e.cause ?: e}")
+                    } finally {
+                        bitmap.recycle()
                     }
                 }
-                if (!panel.isAttachedToWindow || currentView(panel) !== view) return@launch
-                // A new image may have arrived during readback. Reschedule it rather than
-                // drawing an unprepared image or copying it on the UI thread.
+            } catch (e: IllegalArgumentException) {
+                // The window surface can disappear between layout and submission.
                 pending.remove(panel)
-                if (!view.withSoftwareImageBitmaps(copies::get) { sample(panel) }) {
-                    deferIfNeeded(panel)
-                }
-            } catch (e: Exception) {
-                ensureActive()
-                onFailure(e)
-            } finally {
-                if (pending[panel]?.job === coroutineContext[Job]) pending.remove(panel)
+                bitmap.recycle()
+                onFailure("PixelCopy: ${e.message}")
             }
         }
-        pending[panel] = Request(view, sources, job)
         return true
     }
 
-    override fun close() = scope.cancel()
+    private fun isCurrent(panel: View, card: Card): Boolean {
+        if (closed || pending[panel] !== card) return false
+        if (panel.isAttachedToWindow && card.matches(current(panel))) return true
+        pending.remove(panel)
+        return false
+    }
+
+    private fun View.windowRect(): Rect {
+        val position = IntArray(2)
+        getLocationInWindow(position)
+        return Rect(position[0], position[1], position[0] + width, position[1] + height)
+    }
+
+    override fun close() {
+        closed = true
+    }
+}
+
+/** SmartAssistantPanel's four luminance regions, sampling strides and dark-view bits. */
+internal fun panelDarkMask(bitmap: Bitmap): Int? {
+    val w = bitmap.width
+    val h = bitmap.height
+    val pixels = IntArray(w * h)
+    bitmap.getPixels(pixels, 0, w, 0, 0, w, h)
+    fun brightness(left: Float, top: Float, right: Float, bottom: Float, stride: Int = 1): Int {
+        var total = 0
+        var count = 0
+        for (y in (top * h).toInt() until (bottom * h).toInt() step stride) {
+            for (x in (left * w).toInt() until (right * w).toInt() step stride) {
+                val rgb = pixels[y * w + x]
+                total += (299 * (rgb shr 16 and 255) + 587 * (rgb shr 8 and 255) + 114 * (rgb and 255)) / 1000
+                count++
+            }
+        }
+        return total / count
+    }
+    val overall = brightness(0f, 0f, 1f, 1f, 10)
+    if (overall == 0) return null
+    var mask = if (overall < 128) 1 else 0
+    if (brightness(.77f, .03f, .95f, .21f) < 128) mask = mask or 2
+    if (brightness(.93f, .21f, .98f, .80f) < 128) mask = mask or 4
+    if (brightness(.35f, .95f, .95f, 1f) < 128) mask = mask or 8
+    return mask
 }

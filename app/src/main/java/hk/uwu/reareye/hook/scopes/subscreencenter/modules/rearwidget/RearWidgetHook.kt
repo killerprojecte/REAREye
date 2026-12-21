@@ -183,6 +183,8 @@ class RearWidgetHook : RoxyHooker() {
             "SSC_SMART_ASSISTANT_PANEL_MANAGER_FIELD"
         private const val SMART_ASSISTANT_PANEL_DARK_VIEW_METHOD_CACHE_KEY =
             "SSC_SMART_ASSISTANT_PANEL_DARK_VIEW_METHOD"
+        private const val SMART_ASSISTANT_PANEL_AOD_FIELD_CACHE_KEY =
+            "SSC_SMART_ASSISTANT_PANEL_AOD_FIELD"
         private const val SMART_ASSISTANT_PANEL_REFRESH_METHOD_CACHE_KEY =
             "SSC_SMART_ASSISTANT_PANEL_REFRESH_METHOD"
         private const val CHANNEL_SCENE_PREFIX = "CH:"
@@ -1525,20 +1527,48 @@ class RearWidgetHook : RoxyHooker() {
             it.parameterCount == 0 && it.returnType == Int::class.javaObjectType
         }.apply { isAccessible = true }
 
+        val darkCache = widgetClass.declaredFields.single { it.type == Int::class.javaObjectType }
+            .apply { isAccessible = true }
+        val aodFieldName = resolveCachedFieldName(SMART_ASSISTANT_PANEL_AOD_FIELD_CACHE_KEY) {
+            findField {
+                matcher {
+                    declaredClass = point.className
+                    type = "boolean"
+                    readMethods {
+                        add {
+                            declaredClass = point.className
+                            usingStrings("darkView = ")
+                        }
+                        add {
+                            declaredClass = point.className
+                            usingStrings("createWidgets: index=")
+                        }
+                    }
+                }
+            }.singleOrNull()
+        }
+        val inAod = panelClass.getDeclaredField(aodFieldName).apply { isAccessible = true }
         val method = panelClass.resolve().firstMethod {
             name = point.methodName
             parameterCount = 0
         }
         val sampler = runtime.manage(PanelColorSampler(
-            currentView = { panel ->
-                // Only the middle holder is sampled. A cached dark value bypasses drawing.
+            current = { panel ->
+                // AOD, an empty holder and a cached mask never need a software draw.
+                if (inAod.getBoolean(panel)) return@PanelColorSampler null
                 val holder = (holders.get(panel) as List<*>).getOrNull(1)
                 val widget = resolveSmartAssistantHolderWidget(holder, widgetClass)
-                if (widget == null || darkView.invoke(widget) != null) null
-                else (content.get(widget) as? View)?.takeIf { it.visibility == View.VISIBLE }
+                    ?: return@PanelColorSampler null
+                if (darkView.invoke(widget) != null) return@PanelColorSampler null
+                val view = content.get(widget) as? View ?: return@PanelColorSampler null
+                if (view.visibility == View.VISIBLE) PanelColorSampler.Card(widget, view) else null
             },
-            sample = { panel -> method.self.invoke(panel) },
-            onFailure = { YLog.warn("[$TAG] Deferred panel color sampling failed", it) },
+            apply = { panel, card, mask ->
+                // Re-enter only through the host's cache hit path to preserve its UI transitions.
+                darkCache.set(card.widget, mask)
+                method.self.invoke(panel)
+            },
+            onFailure = { YLog.warn("[$TAG] Panel color sampling skipped: $it") },
         ))
         method.hook {
             before {
@@ -3904,21 +3934,24 @@ class RearWidgetHook : RoxyHooker() {
         debugLog(
             "applyCardOneConfig hook=$hookPoint cardKey=$cardKey hasJson=${json.isNotBlank()} jsonLength=${json.length} owner=${owner.javaClass.name} view=${mamlView.javaClass.name}"
         )
-        val templatePath = extractNotificationWidgetTemplatePath(owner)
-
         if (json.isBlank()) {
             removeCardOneConfig(cardKey)
             return
         }
 
         val configPath = deployCardOneConfig(cardKey, json) ?: return
+        // Both restores use the same template, but must read current MAML values each time.
+        val manifestVars = lazy {
+            extractNotificationWidgetTemplatePath(owner)?.let { readManifestText(it) }
+                ?.let { parseManifestVarDefs(it) }.orEmpty()
+        }
         applyCardOneConfigOnce(
             mamlView,
             json,
             configPath,
             cardKey,
             "$hookPoint/immediate",
-            templatePath
+            manifestVars,
         )
         (mamlView as? View)?.postDelayed({
             applyCardOneConfigOnce(
@@ -3927,7 +3960,7 @@ class RearWidgetHook : RoxyHooker() {
                 configPath,
                 cardKey,
                 "$hookPoint/post120",
-                templatePath
+                manifestVars,
             )
         }, 120L)
     }
@@ -3938,7 +3971,7 @@ class RearWidgetHook : RoxyHooker() {
         configPath: String,
         cardKey: String,
         stage: String,
-        templatePath: String?,
+        manifestVars: Lazy<List<ManifestVarDef>>,
     ) {
         runCatching {
             "com.miui.maml.widget.edit.WidgetEditSave".toClass().resolve().firstMethod {
@@ -3947,7 +3980,7 @@ class RearWidgetHook : RoxyHooker() {
             }.invoke(mamlView, configPath)
             applyHostOneConfig(mamlView, json)
             applyCompatOneConfig(mamlView, json)
-            applyManifestDerivedVars(mamlView, templatePath)
+            applyManifestDerivedVars(mamlView, manifestVars.value)
             requestMamlRefresh(mamlView)
             debugLog("applied card one config cardKey=$cardKey stage=$stage path=$configPath jsonLength=${json.length}")
         }.onFailure {
@@ -4047,19 +4080,10 @@ class RearWidgetHook : RoxyHooker() {
             val putVariableString = mamlView.javaClass.methods.firstOrNull {
                 it.name == "putVariableString" && it.parameterTypes.size == 3
             } ?: return
-            val requestUpdate = mamlView.javaClass.methods.firstOrNull {
-                it.name == "requestUpdate" && it.parameterTypes.isEmpty()
-            }
-            val sendCommand = mamlView.javaClass.methods.firstOrNull {
-                it.name == "sendCommand" && it.parameterTypes.size == 1
-            }
-
+            // requestMamlRefresh sends one refresh after all derived variables are ready.
             dropDownValues.forEach { (key, value) ->
                 putVariableString.invoke(mamlView, key, value, 1)
             }
-            requestUpdate?.invoke(mamlView)
-            sendCommand?.invoke(mamlView, "resume")
-            sendCommand?.invoke(mamlView, "refresh_after_edit")
         }.onFailure {
             debugLog("apply compat one config failed err=${it.message}")
         }
@@ -4087,9 +4111,7 @@ class RearWidgetHook : RoxyHooker() {
         val expression: String,
     )
 
-    private fun PackageScope.applyManifestDerivedVars(mamlView: Any, templatePath: String?) {
-        val manifest = templatePath?.let({ readManifestText(it) }) ?: return
-        val vars = parseManifestVarDefs(manifest)
+    private fun PackageScope.applyManifestDerivedVars(mamlView: Any, vars: List<ManifestVarDef>) {
         if (vars.isEmpty()) return
 
         val putString = mamlView.javaClass.methods.firstOrNull {

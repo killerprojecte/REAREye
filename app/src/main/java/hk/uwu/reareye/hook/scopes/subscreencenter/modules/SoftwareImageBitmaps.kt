@@ -12,14 +12,11 @@ internal fun View.drawOnSoftwareCanvas(canvas: Canvas) {
 }
 
 /** Temporarily make ImageViews drawable on a software Canvas without replacing live drawables. */
-internal fun View.withSoftwareImageBitmaps(
-    copyFor: (Bitmap) -> Bitmap? = { it.copy(Bitmap.Config.ARGB_8888, false) },
-    draw: () -> Unit,
-): Boolean {
+internal fun View.withSoftwareImageBitmaps(draw: () -> Unit): Boolean {
     val swaps = mutableListOf<BitmapSwap>()
     try {
         val ready = visitHardwareImages { image, source ->
-            val copy = copyFor(source) ?: return@visitHardwareImages false
+            val copy = source.copy(Bitmap.Config.ARGB_8888, false) ?: return@visitHardwareImages false
             image.mutate()
             swaps.add(BitmapSwap(image, source, copy))
             image.setBitmap(copy)
@@ -37,15 +34,6 @@ internal fun View.withSoftwareImageBitmaps(
 }
 
 private data class BitmapSwap(val drawable: BitmapDrawable, val original: Bitmap, val copy: Bitmap)
-
-internal fun View.hardwareImageSources(): Set<Bitmap> {
-    val sources = mutableSetOf<Bitmap>()
-    visitHardwareImages { _, bitmap ->
-        sources.add(bitmap)
-        true
-    }
-    return sources
-}
 
 private fun View.visitHardwareImages(visit: (BitmapDrawable, Bitmap) -> Boolean): Boolean {
     if (visibility != View.VISIBLE && animation == null) return true

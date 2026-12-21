@@ -10,9 +10,10 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageView
 import hk.uwu.reareye.hook.scopes.subscreencenter.modules.rearwidget.PanelColorSampler
-import kotlinx.coroutines.asCoroutineDispatcher
+import hk.uwu.reareye.hook.scopes.subscreencenter.modules.rearwidget.panelDarkMask
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -24,7 +25,6 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 @RunWith(RobolectricTestRunner::class)
@@ -83,58 +83,63 @@ class SoftwareImageBitmapsTest {
     }
 
     @Test
-    fun deferReadbackAndOnlySampleTheLatestAttachedCard() {
-        val controller = Robolectric.buildActivity(Activity::class.java).setup()
-        val panel = FrameLayout(controller.get())
-        controller.get().setContentView(panel)
-        val icon = ImageView(context)
-        panel.addView(icon)
-        var current: View? = icon
-        val executor = Executors.newSingleThreadExecutor()
-        val samples = mutableListOf<Bitmap>()
-        val worker = executor.asCoroutineDispatcher()
-        fun finishReadback() {
-            executor.submit {}.get(5, TimeUnit.SECONDS)
-            shadowOf(Looper.getMainLooper()).idle()
+    fun darkMaskMatchesHostRegionsThresholdAndBlankFrame() {
+        val bitmap = Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888)
+        assertNull(panelDarkMask(bitmap))
+        bitmap.eraseColor(Color.rgb(127, 127, 127))
+        assertEquals(15, panelDarkMask(bitmap))
+        bitmap.eraseColor(Color.rgb(128, 128, 128))
+        assertEquals(0, panelDarkMask(bitmap))
+        bitmap.eraseColor(Color.WHITE)
+        fun shade(left: Int, top: Int, right: Int, bottom: Int) {
+            for (x in left until right) for (y in top until bottom) bitmap.setPixel(x, y, Color.BLACK)
         }
+        shade(77, 3, 95, 21)
+        assertEquals(2, panelDarkMask(bitmap))
+        shade(93, 21, 98, 80)
+        assertEquals(6, panelDarkMask(bitmap))
+        shade(35, 95, 95, 100)
+        assertEquals(14, panelDarkMask(bitmap))
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun sampleOnlyTheCurrentWindowRegionOnceAndSkipCachedCards() {
+        val controller = Robolectric.buildActivity(Activity::class.java).setup()
+        val panel = FrameLayout(controller.get()).apply { setBackgroundColor(Color.WHITE) }
+        controller.get().setContentView(panel)
+        val card = View(controller.get()).apply { setBackgroundColor(Color.DKGRAY) }
+        panel.addView(card, FrameLayout.LayoutParams(300, 300).apply { leftMargin = 30; topMargin = 50 })
+        val main = shadowOf(Looper.getMainLooper())
+        fun advance() = main.idleFor(100, TimeUnit.MILLISECONDS)
+        advance()
+        var widget: Any? = Any()
+        val samples = mutableListOf<Int>()
         val sampler = PanelColorSampler(
-            currentView = { current },
-            sample = {
-                assertSame(Looper.getMainLooper(), Looper.myLooper())
-                samples.add((icon.drawable as BitmapDrawable).bitmap)
+            current = { widget?.let { PanelColorSampler.Card(it, card) } },
+            apply = { _, target, mask ->
+                assertSame(widget, target.widget)
+                samples.add(mask)
             },
             onFailure = { throw AssertionError(it) },
-            worker = worker,
         )
         try {
-            assertFalse(sampler.deferIfNeeded(panel))
-            val first = hardwareImage()
-            icon.setImageDrawable(first)
+            assertTrue(sampler.deferIfNeeded(panel))
+            widget = Any()
+            advance()
+            assertTrue(samples.isEmpty())
             assertTrue(sampler.deferIfNeeded(panel))
             assertTrue(sampler.deferIfNeeded(panel))
             assertTrue(samples.isEmpty())
-            assertEquals(Bitmap.Config.HARDWARE, first.bitmap.config)
-            current = FrameLayout(context)
-            finishReadback()
-            assertTrue(samples.isEmpty())
-
-            current = icon
+            advance()
+            assertEquals(listOf(15), samples)
             assertTrue(sampler.deferIfNeeded(panel))
-            val second = hardwareImage()
-            val original = second.bitmap
-            icon.setImageDrawable(second)
-            finishReadback()
-            finishReadback()
-            assertEquals(Bitmap.Config.ARGB_8888, samples.single().config)
-            assertSame(original, second.bitmap)
-            assertTrue(sampler.deferIfNeeded(panel))
-            current = null
+            widget = null
             assertFalse(sampler.deferIfNeeded(panel))
-            finishReadback()
+            advance()
             assertEquals(1, samples.size)
         } finally {
             sampler.close()
-            worker.close()
             controller.pause().stop().destroy()
         }
     }
