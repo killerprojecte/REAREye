@@ -12,10 +12,20 @@ internal fun View.drawOnSoftwareCanvas(canvas: Canvas) {
 }
 
 /** Temporarily make ImageViews drawable on a software Canvas without replacing live drawables. */
-internal fun View.withSoftwareImageBitmaps(draw: () -> Unit): Boolean {
+internal fun View.withSoftwareImageBitmaps(
+    copyFor: (Bitmap) -> Bitmap? = { it.copy(Bitmap.Config.ARGB_8888, false) },
+    draw: () -> Unit,
+): Boolean {
     val swaps = mutableListOf<BitmapSwap>()
     try {
-        if (!prepareSoftwareImages(swaps)) return false
+        val ready = visitHardwareImages { image, source ->
+            val copy = copyFor(source) ?: return@visitHardwareImages false
+            image.mutate()
+            swaps.add(BitmapSwap(image, source, copy))
+            image.setBitmap(copy)
+            true
+        }
+        if (!ready) return false
         draw()
         return true
     } finally {
@@ -28,19 +38,24 @@ internal fun View.withSoftwareImageBitmaps(draw: () -> Unit): Boolean {
 
 private data class BitmapSwap(val drawable: BitmapDrawable, val original: Bitmap, val copy: Bitmap)
 
-private fun View.prepareSoftwareImages(swaps: MutableList<BitmapSwap>): Boolean {
+internal fun View.hardwareImageSources(): Set<Bitmap> {
+    val sources = mutableSetOf<Bitmap>()
+    visitHardwareImages { _, bitmap ->
+        sources.add(bitmap)
+        true
+    }
+    return sources
+}
+
+private fun View.visitHardwareImages(visit: (BitmapDrawable, Bitmap) -> Boolean): Boolean {
     if (visibility != View.VISIBLE && animation == null) return true
     if (this is ImageView) {
         val image = drawable as? BitmapDrawable ?: return true
         val source = image.bitmap ?: return true
-        if (source.config != Bitmap.Config.HARDWARE) return true
-        val copy = source.copy(Bitmap.Config.ARGB_8888, false) ?: return false
-        image.mutate()
-        swaps.add(BitmapSwap(image, source, copy))
-        image.setBitmap(copy)
+        if (source.config == Bitmap.Config.HARDWARE) return visit(image, source)
     } else if (this is ViewGroup) {
         for (index in 0 until childCount) {
-            if (!getChildAt(index).prepareSoftwareImages(swaps)) return false
+            if (!getChildAt(index).visitHardwareImages(visit)) return false
         }
     }
     return true

@@ -25,7 +25,6 @@ import com.highcapable.kavaref.KavaRef.Companion.resolve
 import com.highcapable.kavaref.condition.type.Modifiers
 import hk.uwu.reareye.generated.AppProperties
 import hk.uwu.reareye.hook.hostbridge.HookHostBridgeBootstrapRegistry
-import hk.uwu.reareye.hook.scopes.subscreencenter.modules.withSoftwareImageBitmaps
 import hk.uwu.reareye.hook.support.ReloadableReceiverRegistration
 import hk.uwu.reareye.hook.support.YLog
 import hk.uwu.reareye.hook.support.assessInstanceAdoption
@@ -1526,20 +1525,24 @@ class RearWidgetHook : RoxyHooker() {
             it.parameterCount == 0 && it.returnType == Int::class.javaObjectType
         }.apply { isAccessible = true }
 
-        panelClass.resolve().firstMethod {
+        val method = panelClass.resolve().firstMethod {
             name = point.methodName
             parameterCount = 0
-        }.hook {
-            replaceUnit {
-                // The panel samples only the middle holder, not its siblings or snapshot overlay.
-                val holder = (holders.get(instance) as List<*>).getOrNull(1)
+        }
+        val sampler = runtime.manage(PanelColorSampler(
+            currentView = { panel ->
+                // Only the middle holder is sampled. A cached dark value bypasses drawing.
+                val holder = (holders.get(panel) as List<*>).getOrNull(1)
                 val widget = resolveSmartAssistantHolderWidget(holder, widgetClass)
-                val view = widget?.let { content.get(it) as? View }
-                if (view == null || view.visibility != View.VISIBLE || darkView.invoke(widget) != null) {
-                    callOriginal()
-                } else if (!view.withSoftwareImageBitmaps { callOriginal() }) {
-                    YLog.warn("[$TAG] Skipped panel color sampling: hardware bitmap copy failed")
-                }
+                if (widget == null || darkView.invoke(widget) != null) null
+                else (content.get(widget) as? View)?.takeIf { it.visibility == View.VISIBLE }
+            },
+            sample = { panel -> method.self.invoke(panel) },
+            onFailure = { YLog.warn("[$TAG] Deferred panel color sampling failed", it) },
+        ))
+        method.hook {
+            before {
+                if (sampler.deferIfNeeded(instance as View)) resultNull()
             }
         }
     }
