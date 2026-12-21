@@ -84,6 +84,7 @@ internal val MoreConfigGroups = listOf(
             ConfigKeys.LYRIC_PROVIDER,
             ConfigKeys.SUPER_LYRIC_DISPLAY_MODE,
             ConfigKeys.HOOK_REMOVE_NATIVE_LYRIC_SUPPORT,
+            ConfigKeys.HOOK_TITLE_FROM_LYRIC_PROVIDER,
             ConfigKeys.HOOK_SKIP_UNCHANGED_MEDIA_TITLE_UPDATE,
             ConfigKeys.HOOK_TAKE_OVER_BUILTIN_LYRIC_HANDLING,
         ),

@@ -657,6 +657,8 @@
     <string name="home_easter_egg_mifans_activated">Я уже не знаю, что и сказать о Xiaomi</string>
     <string name="lyric_remove_native_lyrics">Удалять тексты песен, полученные через встроенный API</string>
     <string name="lyric_remove_native_lyrics_desc">Удаляет информацию о текстах песен, полученную из метаданных Xiaomi</string>
+    <string name="lyric_title_from_provider">Получать название песни из источника текстов</string>
+    <string name="lyric_title_from_provider_desc">Брать название и исполнителя из выбранного источника текстов вместо метаданных, искажённых Bluetooth-текстами</string>
     <string name="lyric_skip_unchanged_title_update">Игнорировать обновления метаданных, если изменилось только название песни</string>
     <string name="lyric_skip_unchanged_title_update_desc">Если Media ID не изменился, а изменилось только название трека, игнорировать обновление, чтобы Bluetooth-тексты песен не мешали модулю обработки текстов</string>
     <string name="lyric_take_over_builtin_handling">Перехватить встроенную обработку текстов песен</string>

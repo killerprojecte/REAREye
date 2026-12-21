@@ -172,6 +172,8 @@ internal class ModernSuperLyricBackend(private val receiver: Receiver) : SuperLy
     @Synchronized
     private fun LyricView.toSnapshot(): SuperLyricSnapshot {
         val session = SuperLyricSession(publisher, lyric.id)
+        val title = lyric.title.takeIf { it.isNotBlank() }
+        val artist = lyric.artist.takeIf { it.isNotBlank() }
         val current = line
         // API 4 reuses the immutable document for index/position callbacks and latest().
         if (document !== lyric) {
@@ -179,9 +181,14 @@ internal class ModernSuperLyricBackend(private val receiver: Receiver) : SuperLy
             document = lyric
         }
         if (rows.size < 2) return SuperLyricSnapshot(
-            session, current?.text, current?.translation, words = current?.words.orEmpty(),
+            session, current?.text, current?.translation,
+            words = current?.words.orEmpty(),
+            title = title, artist = artist,
         )
-        return SuperLyricSnapshot(session, current?.text, current?.translation, rows, index, position)
+        return SuperLyricSnapshot(
+            session, current?.text, current?.translation, rows, index, position,
+            title = title, artist = artist,
+        )
     }
 }
 
@@ -300,6 +307,8 @@ internal class LegacyLyricProjection {
             incoming, direct?.text ?: row?.text, data.translation?.text ?: direct?.translation ?: row?.translation,
             rows, index, data.position,
             words = row?.words?.takeIf { it.isNotEmpty() } ?: direct?.timedWords().orEmpty(),
+            title = data.title?.takeIf { it.isNotBlank() },
+            artist = data.artist?.takeIf { it.isNotBlank() },
         )
     }
 
