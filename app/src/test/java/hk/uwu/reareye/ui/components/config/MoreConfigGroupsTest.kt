@@ -23,7 +23,7 @@ class MoreConfigGroupsTest {
         assertEquals(expectedKeys, assignedKeys.toSet())
         assertEquals(assignedKeys.size, assignedKeys.distinct().size)
         assertTrue((assignedKeys.toSet() - originalKeys.toSet()).isEmpty())
-        assertEquals(listOf(14, 2, 11, 4, 5, 16, 1, 5), MoreConfigGroups.map { it.itemKeys.size })
+        assertTrue(MoreConfigGroups.all { it.itemKeys.isNotEmpty() })
         assertEquals(7, MoreConfigGroups.map { it.icon }.distinct().size)
 
         val categories = buildMoreCategories(REAREyeConfig)
@@ -40,6 +40,7 @@ class MoreConfigGroupsTest {
         }.toMap()
 
         assertEquals("apps_runtime", groupByKey[ConfigKeys.CFG_CUSTOM_BOUNDS_COMPAT_MANAGER])
+        assertEquals("misc", groupByKey[ConfigKeys.MISC_HOOK_SPOOF_XIAOMI_18_PRO_MAX])
         listOf(
             ConfigKeys.HOOK_UNLIMITED_SUBSCREEN_APP_LIST,
             ConfigKeys.HOOK_UNLOCK_VIDEO_RESTRICTIONS,

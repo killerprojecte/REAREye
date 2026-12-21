@@ -4,6 +4,8 @@ import com.highcapable.kavaref.KavaRef.Companion.asResolver
 import com.highcapable.kavaref.KavaRef.Companion.resolve
 import com.highcapable.kavaref.condition.type.Modifiers
 import hk.uwu.reareye.hook.support.YLog
+import hk.uwu.reareye.hook.support.hookPrefs
+import hk.uwu.reareye.ui.config.ConfigKeys
 import hk.uwu.roxyhook.PackageScope
 import hk.uwu.roxyhook.RoxyHooker
 import org.json.JSONArray
@@ -50,6 +52,7 @@ class AiGeneratedAppDeviceHook : RoxyHooker() {
 
     override fun PackageScope.onHook() {
         loadApp("com.android.thememanager") {
+            if (!hookPrefs.getBoolean(ConfigKeys.MISC_HOOK_SPOOF_XIAOMI_18_PRO_MAX, false)) return@loadApp
             val requestClass = "okhttp3.Request".toClass()
             val requestBuilderClass = "okhttp3.Request\$Builder".toClass()
             val httpUrlClass = "okhttp3.HttpUrl".toClass()

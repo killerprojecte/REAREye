@@ -140,7 +140,10 @@ internal val MoreConfigGroups = listOf(
         titleRes = R.string.category_misc,
         descriptionRes = R.string.category_misc_desc,
         icon = Icons.Rounded.Tune,
-        itemKeys = listOf(ConfigKeys.MISC_HOOK_TOP_RESUMED_FIX),
+        itemKeys = listOf(
+            ConfigKeys.MISC_HOOK_TOP_RESUMED_FIX,
+            ConfigKeys.MISC_HOOK_SPOOF_XIAOMI_18_PRO_MAX,
+        ),
     ),
     MoreConfigGroup(
         id = "reareye_settings",

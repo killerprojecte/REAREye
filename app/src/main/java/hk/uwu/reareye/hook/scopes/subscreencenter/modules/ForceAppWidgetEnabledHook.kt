@@ -4,6 +4,8 @@ import android.content.ContentResolver
 import android.provider.Settings
 import com.highcapable.kavaref.KavaRef.Companion.resolve
 import com.highcapable.kavaref.extension.classOf
+import hk.uwu.reareye.hook.support.hookPrefs
+import hk.uwu.reareye.ui.config.ConfigKeys
 import hk.uwu.roxyhook.PackageScope
 import hk.uwu.roxyhook.RoxyHooker
 import org.luckypray.dexkit.annotations.DexKitExperimentalApi
@@ -21,6 +23,7 @@ class ForceAppWidgetEnabledHook : RoxyHooker() {
             "com.android.thememanager",
             "com.miui.personalassistant"
         ) {
+            if (!hookPrefs.getBoolean(ConfigKeys.MISC_HOOK_SPOOF_XIAOMI_18_PRO_MAX, false)) return@loadApp
             "android.os.SystemProperties".toClass().resolve().firstMethod {
                 name = "getBoolean"
                 parameters(classOf<String>(), classOf<Boolean>())

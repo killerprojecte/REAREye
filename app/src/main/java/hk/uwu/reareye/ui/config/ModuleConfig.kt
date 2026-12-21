@@ -61,6 +61,7 @@ object ConfigKeys {
     const val BACKGROUND_LOCK_APPS = "background_lock_apps"
 
     const val MISC_HOOK_TOP_RESUMED_FIX = "enable_misc_top_resumed_fix"
+    const val MISC_HOOK_SPOOF_XIAOMI_18_PRO_MAX = "enable_misc_spoof_xiaomi_18_pro_max"
     const val MISC_HOOK_GMS_UNLOCK = "enable_misc_gms_unlock"
     const val MISC_HOOK_SIGNATURE_PERMISSION_GRANT = "enable_misc_signature_permission_grant"
 
@@ -759,6 +760,12 @@ val REAREyeConfig = listOf(
                 key = ConfigKeys.MISC_HOOK_TOP_RESUMED_FIX,
                 titleRes = R.string.enable_misc_top_resumed_fix,
                 descriptionRes = R.string.enable_misc_top_resumed_fix_desc,
+                type = ConfigType.BooleanVal(defaultValue = false)
+            ),
+            ConfigItem(
+                key = ConfigKeys.MISC_HOOK_SPOOF_XIAOMI_18_PRO_MAX,
+                titleRes = R.string.enable_misc_spoof_xiaomi_18_pro_max,
+                descriptionRes = R.string.enable_misc_spoof_xiaomi_18_pro_max_desc,
                 type = ConfigType.BooleanVal(defaultValue = false)
             )
         )

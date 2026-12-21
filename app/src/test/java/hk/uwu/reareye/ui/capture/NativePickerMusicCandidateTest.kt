@@ -155,6 +155,27 @@ class NativePickerMusicCandidateTest {
         }
         compose.onAllNodesWithText(text, useUnmergedTree = true).assertCountEquals(1)
     }
+    @Test fun deviceSpoofingIsOptInFromMisc() {
+        val category = hk.uwu.reareye.ui.components.config.buildMoreCategories(REAREyeConfig)
+            .single { it.group.id == "misc" }.category
+        val key = ConfigKeys.MISC_HOOK_SPOOF_XIAOMI_18_PRO_MAX
+        val item = category.children.single { it.key == key } as ConfigItem
+        assertFalse((item.type as ConfigType.BooleanVal).defaultValue)
+        for (backend in MixUiBackend.entries) {
+            open(backend, category.children, pageTitle = "杂项")
+            val row = compose.onNodeWithText(label(item.titleRes), useUnmergedTree = true)
+            row.assertIsDisplayed()
+            assertFullDescription(requireNotNull(item.descriptionRes))
+            windowCapture("$backend-misc-default")
+            row.performTouchInput { click() }; frames()
+            assertTrue(pagePrefs.getBoolean(key, false))
+            windowCapture("$backend-misc-enabled")
+            row.performTouchInput { click() }; frames()
+            assertFalse(pagePrefs.getBoolean(key, true))
+            assertEquals(listOf(key, key), changed)
+        }
+    }
+
     @Test fun immersiveLyricsOpensItsOwnAppPicker() {
         val category = hk.uwu.reareye.ui.components.config.buildMoreCategories(REAREyeConfig)
             .single { it.group.id == "music_lyrics" }.category

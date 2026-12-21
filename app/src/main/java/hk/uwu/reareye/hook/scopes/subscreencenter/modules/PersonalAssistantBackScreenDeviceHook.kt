@@ -5,10 +5,12 @@ import android.os.Build
 import com.highcapable.kavaref.KavaRef.Companion.resolve
 import hk.uwu.reareye.hook.support.YLog
 import hk.uwu.reareye.hook.support.hookAppInfo
+import hk.uwu.reareye.hook.support.hookPrefs
 import hk.uwu.reareye.hook.support.hookSystemContext
 import hk.uwu.reareye.hook.utils.createDexKitCacheBridge
 import hk.uwu.reareye.hook.utils.resolveDexKitMethodInjectionPoint
 import hk.uwu.reareye.hook.utils.resolveHookPackageVersionCode
+import hk.uwu.reareye.ui.config.ConfigKeys
 import hk.uwu.roxyhook.PackageScope
 import hk.uwu.roxyhook.RoxyHooker
 import org.json.JSONObject
@@ -47,6 +49,7 @@ class PersonalAssistantBackScreenDeviceHook : RoxyHooker() {
 
     override fun PackageScope.onHook() {
         loadApp("com.miui.personalassistant") {
+            if (!hookPrefs.getBoolean(ConfigKeys.MISC_HOOK_SPOOF_XIAOMI_18_PRO_MAX, false)) return@loadApp
             val bridge = runCatching { createBridge() }
                 .onFailure { YLog.warn("[$TAG] DexKit init failed: $it") }
                 .getOrNull()
