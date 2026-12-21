@@ -35,10 +35,6 @@
     <string name="preset_pack_invalid_title">Пресет требует исправления</string>
     <string name="preset_pack_invalid_summary">Проверка пресета не пройдена</string>
     <string name="preset_pack_dialog_summary">Скачивание, импорт, проверка и замена пресетов</string>
-    <string name="preset_sheet_github">Получить обнову с GitHub</string>
-    <string name="preset_sheet_applying">Применение...</string>
-    <string name="preset_sheet_no_release">Проверьте GitHub на наличие версий пакета ресурсов.</string>
-    <string name="preset_sheet_apply_short">Применить</string>
     <string name="navigation_quick_component_manager">Управление виджетами</string>
     <string name="navigation_quick_card_manager">Управление карточками</string>
     <string name="navigation_quick_lyrics_manager">Управление текстами песен</string>
@@ -543,7 +539,6 @@
     <string name="enable_misc_top_resumed_fix">Исправление подсказок в адресной строке Chrome (эксперимент)</string>
     <string name="enable_misc_top_resumed_fix_desc">Возвращает проёбанные тайм-ауты для того, что щас в топе и на виду (top-resumed) в Хуёми HuesOS. Может затормозить передачу руля, когда всё пойдёт по пизде. После смены крутилки — ребутай без лишнего базара</string>
     <string name="category_misc">Прочая хуета</string>
-    <string name="category_misc_desc">Крутилки, которые хуй пойми для чего сделали</string>
     <string name="category_weather">Погода</string>
     <string name="category_weather_desc">Настройка анимации погоды и её отображения</string>
     <string name="weather_device_level">Уровень качества анимации</string>
