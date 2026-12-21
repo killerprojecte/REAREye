@@ -2,8 +2,10 @@ package hk.uwu.reareye.hook.scopes.subscreencenter.modules.lyrics
 
 import android.content.Context
 import android.content.pm.PackageManager
+import android.graphics.Canvas
 import android.media.MediaMetadata
 import com.hchen.superlyricapi.Receiver
+import com.hchen.superlyricapi.model.Word
 import com.highcapable.kavaref.KavaRef.Companion.asResolver
 import com.highcapable.kavaref.KavaRef.Companion.resolve
 import hk.uwu.reareye.hook.support.YLog
@@ -87,6 +89,8 @@ class LyriconHook : RoxyHooker() {
     @Volatile
     private var latestSuperLyric: SuperLyricSnapshot? = null
     private val superLyricFrames = SuperLyricFrames()
+    private var wordMode = 0
+    @Volatile private var lyricWords: Map<Int, List<Word>> = emptyMap()
 
     override fun onHotReloadQuiesce() {
         check(releaseForReload()) {
@@ -135,6 +139,7 @@ class LyriconHook : RoxyHooker() {
         }
         var tickerCleanupSucceeded = true
         elementsToClean.forEach { element ->
+            managedElementStates[element]?.stopAodFrames(element)
             if (!unregisterPreTicker(element)) tickerCleanupSucceeded = false
         }
         if (!tickerCleanupSucceeded) success = false
@@ -219,11 +224,31 @@ class LyriconHook : RoxyHooker() {
         }
 
         loadApp("com.xiaomi.subscreencenter") {
+            wordMode = hookPrefs.getInt(ConfigKeys.LYRIC_WORD_MODE, 0)
+            val animateAod = hookPrefs.getBoolean(ConfigKeys.LYRIC_AOD_ANIMATION, false)
+            if (wordMode in 1..2) {
+                val text = "com.miui.maml.elements.TextScreenElement".toClass()
+                val renderer = WordLyricRenderer(text, dynamic = wordMode == 2, animateAod = animateAod)
+                text.resolve().firstMethod {
+                    name = "doRender"
+                    parameters(Canvas::class.java)
+                }.hook {
+                    before {
+                        val element = instance ?: return@before
+                        if (!renderer.isCurrentLine(element)) return@before
+                        val state = managedElementStates[renderer.musicControl(element)] ?: return@before
+                        val words = state.currentWords ?: return@before
+                        if (renderer.draw(element, args(0).cast<Canvas>(), words)) resultNull()
+                    }
+                }
+            }
+
             "com.miui.maml.elements.FunctionElement".toClass().resolve().firstConstructor {
                 parameters(Element::class.java, "com.miui.maml.ScreenElementRoot".toClass())
             }.hook {
                 before {
                     val function = args(0).cast<Element>() ?: return@before
+                    if (animateAod) enableAodLyricTransitions(function)
                     ImmersiveLyricApps.extend(function) {
                         hookPrefs.getStringSet(ConfigKeys.LYRIC_EXTRA_APPS)
                     }
@@ -289,6 +314,27 @@ class LyriconHook : RoxyHooker() {
 
             val clz = "com.miui.maml.elements.MusicControlScreenElement".toClass()
             val ref = clz.resolve()
+            if (animateAod) {
+                val frames = AodLyricFrames(clz)
+                ref.firstMethod { name = "tick"; parameters(Long::class.java) }.hook {
+                    after {
+                        val element = instance ?: return@after
+                        val state = stateOf(element)
+                        val active = frames.needed(element, state.currentWords)
+                        if (active && state.aodFrames == null) {
+                            frames.start(element)
+                            state.aodFrames = frames
+                        } else if (!active && state.aodFrames != null) {
+                            state.stopAodFrames(element)
+                        }
+                    }
+                }
+                listOf("pause", "finish").forEach { methodName ->
+                    ref.firstMethod { name = methodName }.hook {
+                        before { instance?.let { managedElementStates[it]?.stopAodFrames(it) } }
+                    }
+                }
+            }
             ref.constructor().build().hook {
                 after {
                     val element = instance ?: return@after
@@ -384,6 +430,7 @@ class LyriconHook : RoxyHooker() {
                             replaySuperLyric(element)
                         } else {
                             YLog.debug("Release music control instance: $element")
+                            managedElementStates[element]?.stopAodFrames(element)
                             clearManagedLyricState(element)
                             elements.remove(element)
                             removeStateOf(element)
@@ -578,8 +625,8 @@ class LyriconHook : RoxyHooker() {
                 element.asResolver().firstField { name = "mLyric" }.set(null)
                 state.superLyricSession = snapshot.session
             }
-            publishFrame(element, frame)
-            requestLyricUpdate(element)
+            state.currentWords = snapshot.words.takeIf { wordMode != 0 && it.isNotEmpty() }
+            publishDirectFrame(element, frame)
             if (hookPrefs.getBoolean(ConfigKeys.MORE_DEBUG, false)) {
                 YLog.debug("onSuperLyric ${snapshot.session}: index=${frame.index}, rows=${snapshot.rows.size}")
             }
@@ -682,14 +729,17 @@ class LyriconHook : RoxyHooker() {
                     if (song == null) {
                         latestLyricLrc = ""
                         lastLyricLrc = ""
+                        lyricWords = emptyMap()
                         lastLyricId = null
                         elements.forEach { releaseTrackLyrics(it) }
                         return@launch
                     }
                     songUpdate = scope.launch {
                         runCatching {
+                            val timings = if (wordMode in 1..2) mutableMapOf<Int, List<Word>>() else null
                             val lrc = lyricParser.toLrc(
                                 song = song,
+                                wordTimings = timings,
                                 displayMode = hookPrefs.getInt(
                                     ConfigKeys.LYRIC_DISPLAY_MODE,
                                     ConfigKeys.LYRIC_DISPLAY_MODE_DEFAULT,
@@ -703,6 +753,7 @@ class LyriconHook : RoxyHooker() {
                             withContext(Dispatchers.Main.immediate) {
                                 lastLyricId = song.id
                                 lastLyricLrc = normalized
+                                lyricWords = timings.orEmpty()
                                 latestLyricLrc = if (elements.isEmpty()) normalized else ""
                                 elements.forEach { updateLyric(it, normalized) }
                                 delay(2.seconds)
@@ -794,8 +845,7 @@ class LyriconHook : RoxyHooker() {
         state.tempLrc = null
         state.tempLyricLine = null
         state.oldMediaId = null
-        publishFrame(element, LyricFrame())
-        requestLyricUpdate(element)
+        publishDirectFrame(element, LyricFrame())
     }
 
     private fun PackageScope.updateFallbackLyric(text: String) {
@@ -809,8 +859,7 @@ class LyriconHook : RoxyHooker() {
         clearManagedLyricState(element)
         stateOf(element).tempLyricLine = text
         // Single-line providers have no timed neighbours. Clear any previous track's window.
-        publishFrame(element, LyricFrame(current = text))
-        requestLyricUpdate(element)
+        publishDirectFrame(element, LyricFrame(current = text))
     }
 
     private fun PackageScope.updateLyric(
@@ -930,6 +979,8 @@ class LyriconHook : RoxyHooker() {
     private fun PackageScope.queueLyricFrame(element: Any, position: Long, offset: Long = lyricOffset(element)) {
         val lyric = element.readFieldValue("mLyric") ?: return
         val state = stateOf(element)
+        val previous: LyricFrame?
+        val frame: LyricFrame
         synchronized(state) {
             if (!state.managedFullLyric) return
             if (state.cachedLyric !== lyric) {
@@ -940,15 +991,19 @@ class LyriconHook : RoxyHooker() {
                 state.cachedLyric = lyric
                 state.lastFrame = null
             }
-            val frame = state.timeline?.frameAt(position, offset) ?: return
+            frame = state.timeline?.frameAt(position, offset) ?: return
+            previous = state.lastFrame
             if (frame == (state.pendingSnapshot ?: state.lastFrame)) return
             state.pendingSnapshot = frame
         }
-        requestLyricUpdate(element)
+        requestLyricUpdate(element, frame, previous)
     }
 
-    private fun requestLyricUpdate(element: Any) {
-        element.asResolver().firstMethod { name = "requestUpdate"; superclass() }.invoke()
+    private fun PackageScope.publishDirectFrame(element: Any, frame: LyricFrame) {
+        val state = stateOf(element)
+        publishFrame(element, frame)
+        requestLyricUpdate(element, frame, state.lastFrame)
+        state.lastFrame = frame
     }
 
     private fun PackageScope.applyPendingLyricSnapshot(element: Any) {
@@ -956,6 +1011,7 @@ class LyriconHook : RoxyHooker() {
         synchronized(state) {
             val frame = state.pendingSnapshot ?: return
             state.pendingSnapshot = null
+            if (frame.index != state.lastFrame?.index) state.currentWords = lyricWords[frame.index]
             publishFrame(element, frame, includeText = frame.index != state.lastFrame?.index)
             state.lastFrame = frame
         }
@@ -996,6 +1052,7 @@ class LyriconHook : RoxyHooker() {
             state.cachedLyric = null
             state.timeline = null
             state.lastFrame = null
+            state.currentWords = null
             state.pendingSnapshot = null
         }
         unregisterPreTicker(element)
@@ -1099,13 +1156,6 @@ class LyriconHook : RoxyHooker() {
         return asResolver().optional(silent = true).firstFieldOrNull { this.name = name }?.get<T>()
     }
 
-    private fun Any.readSuperFieldValue(name: String): Any? {
-        return asResolver().firstField {
-            this.name = name
-            superclass()
-        }.get()
-    }
-
     private fun PackageScope.removeStateOf(element: Any) {
         synchronized(managedElementStates) {
             managedElementStates.remove(element)
@@ -1134,6 +1184,8 @@ class LyriconHook : RoxyHooker() {
     )
 
     private class ManagedElementState {
+        @Volatile var currentWords: List<Word>? = null
+        var aodFrames: AodLyricFrames? = null
         var tempLrc: String? = null
         var tempLyricLine: String? = null
         var oldMediaId: String? = null
@@ -1145,6 +1197,11 @@ class LyriconHook : RoxyHooker() {
         var pendingSnapshot: LyricFrame? = null
         var preTicker: Any? = null
         var superLyricSession: SuperLyricSession? = null
+
+        fun stopAodFrames(element: Any) {
+            aodFrames?.stop(element)
+            aodFrames = null
+        }
     }
 
     private fun PackageScope.resolveMusicControlScreenElementProgressUpdateRunnableClassName(
@@ -1188,4 +1245,18 @@ class LyriconHook : RoxyHooker() {
         private const val DURATION_METADATA = "android.media.metadata.DURATION"
         private const val MIN_PROGRESS_INTERVAL_MS = 100L
     }
+}
+
+private fun Any.readSuperFieldValue(name: String): Any? = asResolver().firstField {
+    this.name = name
+    superclass()
+}.get()
+
+internal fun requestLyricUpdate(element: Any, frame: LyricFrame, previous: LyricFrame?) {
+    // Only the root sets mShouldUpdate. At 0 FPS, forceUpdate alone skips the pre-ticker.
+    val windowChanged = previous == null || frame.index != previous.index ||
+        frame.current != previous.current || frame.previous != previous.previous ||
+        frame.next != previous.next || frame.nextNext != previous.nextNext
+    val target = if (windowChanged) element.readSuperFieldValue("mRoot") ?: return else element
+    target.asResolver().firstMethod { name = "requestUpdate"; superclass() }.invoke()
 }

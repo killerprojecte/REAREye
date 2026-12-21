@@ -1,5 +1,7 @@
 package hk.uwu.reareye.lyrics
 
+import com.hchen.superlyricapi.model.Word
+
 /** Ownership is independent of the optional publisher provided by SuperLyric 4.0. */
 internal data class SuperLyricSession(
     val publisher: String?,
@@ -23,6 +25,7 @@ internal data class SuperLyricRow(
     val translation: String?,
     val start: Long,
     val end: Long,
+    val words: List<Word> = emptyList(),
 ) {
     fun displayText(showTranslation: Boolean) = displayText(text, translation, showTranslation)
 }
@@ -34,6 +37,7 @@ internal data class SuperLyricSnapshot(
     val rows: List<SuperLyricRow?> = emptyList(),
     val index: Int = -1,
     val position: Long = -1L,
+    val words: List<Word> = rows.getOrNull(index)?.words.orEmpty(),
 ) {
     fun displayText(showTranslation: Boolean) = displayText(text, translation, showTranslation)
 

@@ -15,6 +15,7 @@ import com.hchen.superlyricapi.SuperLyricData
 import com.hchen.superlyricapi.SuperLyricLine
 import com.hchen.superlyricapi.model.Lyric
 import com.hchen.superlyricapi.model.Stop
+import com.hchen.superlyricapi.model.Word
 
 /** One lifecycle owner. Closing suppresses callbacks immediately, even if remote cleanup fails. */
 internal class SuperLyricConnection(
@@ -174,10 +175,12 @@ internal class ModernSuperLyricBackend(private val receiver: Receiver) : SuperLy
         val current = line
         // API 4 reuses the immutable document for index/position callbacks and latest().
         if (document !== lyric) {
-            rows = lyric.lines.map { SuperLyricRow(it.text, it.translation, it.start, it.end) }
+            rows = lyric.lines.map { SuperLyricRow(it.text, it.translation, it.start, it.end, it.words.orEmpty()) }
             document = lyric
         }
-        if (rows.size < 2) return SuperLyricSnapshot(session, current?.text, current?.translation)
+        if (rows.size < 2) return SuperLyricSnapshot(
+            session, current?.text, current?.translation, words = current?.words.orEmpty(),
+        )
         return SuperLyricSnapshot(session, current?.text, current?.translation, rows, index, position)
     }
 }
@@ -280,7 +283,7 @@ internal class LegacyLyricProjection {
         session = incoming
         if (data.hasAllLyrics()) {
             lines = data.allLyrics?.map { line: SuperLyricLine? ->
-                line?.let { SuperLyricRow(it.text, it.translation, it.startTime, it.endTime) }
+                line?.let { SuperLyricRow(it.text, it.translation, it.startTime, it.endTime, it.timedWords()) }
             }
             if (!incoming.publisher.isNullOrBlank()) ambiguousLyricId = null
         }
@@ -296,7 +299,12 @@ internal class LegacyLyricProjection {
         return SuperLyricSnapshot(
             incoming, direct?.text ?: row?.text, data.translation?.text ?: direct?.translation ?: row?.translation,
             rows, index, data.position,
+            words = row?.words?.takeIf { it.isNotEmpty() } ?: direct?.timedWords().orEmpty(),
         )
+    }
+
+    private fun SuperLyricLine.timedWords() = words.orEmpty().map { word ->
+        Word(word.word.orEmpty(), word.startTime, word.endTime)
     }
 
     fun clear(stopped: SuperLyricSession) {

@@ -264,6 +264,13 @@
     <string name="enable_music_control_force_update_desc">Force update music controls when track changes</string>
     <string name="lyric_extra_apps">Additional apps for immersive lyrics</string>
     <string name="lyric_extra_apps_desc">Apps supported by the system don’t need to be added. The player or a lyrics service must provide lyrics. Restart the rear screen app after saving.</string>
+    <string name="lyric_word_mode">Word-by-word lyrics</string>
+    <string name="lyric_word_mode_desc">Only for immersive lyrics. Whole lines are shown when word timing is unavailable.</string>
+    <string name="lyric_aod_animation">Animate lyrics on the always-on display</string>
+    <string name="lyric_aod_animation_desc">Keep immersive lyrics scrolling and use the selected word highlights on the always-on display. This uses more battery.</string>
+    <string name="lyric_word_off">Off</string>
+    <string name="lyric_word_gradient">Gradient highlight</string>
+    <string name="lyric_word_dynamic">Dynamic highlight</string>
     <string name="lyric_display_mode">Lyric Display Mode</string>
     <string name="lyric_display_mode_desc">Only applies to some Lyricon providers. Choose which lyric content should be shown on the rear screen</string>
     <string name="lyric_display_mode_original">Original</string>

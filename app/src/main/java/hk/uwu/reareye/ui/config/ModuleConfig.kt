@@ -117,6 +117,8 @@ object ConfigKeys {
     val LYRIC_DISPLAY_MODE_DEFAULT = LyricParser.DisplayMode.ORIGINAL.mask or
             LyricParser.DisplayMode.TRANSLATION.mask or
             LyricParser.DisplayMode.ROMANIZATION.mask
+    const val LYRIC_WORD_MODE = "lyric_word_mode"
+    const val LYRIC_AOD_ANIMATION = "lyric_aod_animation"
     const val LYRIC_SHOW_ARTIST_BEFORE_FIRST_LINE = "lyric_show_artist_before_first_line"
 
     const val LYRIC_PROVIDER = "lyric_provider"
@@ -447,6 +449,25 @@ val REAREyeConfig = listOf(
                         titleRes = R.string.lyric_extra_apps,
                         descriptionRes = R.string.lyric_extra_apps_desc,
                         type = ConfigType.AppList(defaultValues = emptySet())
+                    ),
+                    ConfigItem(
+                        key = ConfigKeys.LYRIC_WORD_MODE,
+                        titleRes = R.string.lyric_word_mode,
+                        descriptionRes = R.string.lyric_word_mode_desc,
+                        type = ConfigType.EnumSingleSelect(
+                            defaultValue = 0,
+                            options = listOf(
+                                ConfigType.EnumOption(R.string.lyric_word_off, 0),
+                                ConfigType.EnumOption(R.string.lyric_word_gradient, 1),
+                                ConfigType.EnumOption(R.string.lyric_word_dynamic, 2),
+                            ),
+                        ),
+                    ),
+                    ConfigItem(
+                        key = ConfigKeys.LYRIC_AOD_ANIMATION,
+                        titleRes = R.string.lyric_aod_animation,
+                        descriptionRes = R.string.lyric_aod_animation_desc,
+                        type = ConfigType.BooleanVal(defaultValue = false),
                     ),
                     ConfigItem(
                         key = ConfigKeys.LYRIC_DISPLAY_MODE,

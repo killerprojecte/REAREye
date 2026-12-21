@@ -9,6 +9,45 @@ class ManagedLyricTimelineTest {
         intArrayOf(1000, 2000, 3000, 4000, 5000), listOf("一", "二", "三", "四", "五")
     )
 
+    @Test fun idleRendererWakesForEachLineButNotForProgressAlone() {
+        val element = MusicElement()
+        val first = timeline.frameAt(1000, 0)
+        val progress = timeline.frameAt(1400, 0)
+        val next = timeline.frameAt(2000, 0)
+        requestLyricUpdate(element, first, null)
+        assertEquals(1, element.mRoot.requests)
+        requestLyricUpdate(element, progress, first)
+        assertEquals(1, element.mRoot.requests)
+        assertEquals(1, element.requests)
+        requestLyricUpdate(element, next, first)
+        assertEquals(2, element.mRoot.requests)
+        requestLyricUpdate(element, first, next)
+        assertEquals(3, element.mRoot.requests)
+    }
+
+    @Test fun repeatedLinesAndUnindexedTextChangesStillWakeTheRoot() {
+        val element = MusicElement()
+        val line = LyricFrame(index = 1, current = "副歌")
+        requestLyricUpdate(element, line.copy(index = 2), line)
+        val single = LyricFrame(current = "单行")
+        requestLyricUpdate(element, single.copy(current = "新句"), single)
+        requestLyricUpdate(element, LyricFrame(), single)
+        assertEquals(3, element.mRoot.requests)
+    }
+
+    class Root {
+        var requests = 0
+        fun requestUpdate() { requests++ }
+    }
+
+    open class ScreenElement {
+        @JvmField val mRoot = Root()
+        var requests = 0
+        fun requestUpdate() { requests++ }
+    }
+
+    class MusicElement : ScreenElement()
+
     @Test fun writesAllHostFieldsAndCommitsIndexLast() {
         val variables = linkedMapOf<String, Any?>()
         timeline.frameAt(3400, 100).publish(true) { field, value -> variables[field] = value }

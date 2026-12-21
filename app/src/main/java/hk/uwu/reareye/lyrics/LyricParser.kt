@@ -1,5 +1,6 @@
 package hk.uwu.reareye.lyrics
 
+import com.hchen.superlyricapi.model.Word
 import io.github.proify.lyricon.lyric.model.LyricWord
 import io.github.proify.lyricon.lyric.model.RichLyricLine
 import io.github.proify.lyricon.lyric.model.Song
@@ -33,6 +34,7 @@ class LyricParser {
         song: Song?,
         displayMode: Int,
         showArtistBeforeFirstLine: Boolean = false,
+        wordTimings: MutableMap<Int, List<Word>>? = null,
     ): String {
         if (song == null) return ""
         val builder = StringBuilder()
@@ -48,13 +50,23 @@ class LyricParser {
         }
         if (builder.isNotEmpty()) builder.append(MIUI_LRC_LINE_ENDING)
 
-        if (showArtistBeforeFirstLine) {
+        var index = if (showArtistBeforeFirstLine) {
             appendArtistLeadIn(builder, song.artist, sortedLyrics.firstOrNull()?.begin ?: 0L)
-        }
-
+        } else 0
         sortedLyrics.forEach { line ->
             val timestamp = formatTimestamp(line.begin)
-            line.toLrcTexts(displayMode).forEach { text ->
+            val parts = line.toLrcTexts(displayMode)
+            // MIUI redistributes duplicate timestamps. Keep translations under the timed original.
+            val rows = if (wordTimings != null && parts.size > 1 && !parts.first().second.isNullOrEmpty()) {
+                listOf(parts.joinToString("<br/>") { it.first } to parts.first().second)
+            } else parts
+            rows.forEach { (text, words) ->
+                if (wordTimings != null && !words.isNullOrEmpty()) {
+                    wordTimings[index] = words.map {
+                        Word(it.text.orEmpty(), it.begin, if (it.end > it.begin) it.end else it.begin + it.duration)
+                    }
+                }
+                index++
                 builder.append('[')
                     .append(timestamp)
                     .append(']')
@@ -70,15 +82,15 @@ class LyricParser {
         builder: StringBuilder,
         rawArtist: String?,
         firstLineBegin: Long
-    ) {
-        if (firstLineBegin <= 0L) return
+    ): Int {
+        if (firstLineBegin <= 0L) return 0
 
         val artists = rawArtist
             ?.split(ARTIST_SEPARATOR)
             .orEmpty()
             .map { it.trim() }
             .filter { it.isNotEmpty() }
-        if (artists.isEmpty()) return
+        if (artists.isEmpty()) return 0
 
         val artistPrefix = if (Locale.getDefault().language == Locale.CHINESE.language) {
             "歌手："
@@ -95,29 +107,21 @@ class LyricParser {
                 .append(artist)
                 .append(MIUI_LRC_LINE_ENDING)
         }
+        return artists.size
     }
 
-    private fun RichLyricLine.toLrcTexts(displayMode: Int): List<String> {
-        val main = resolveText(text, words)
-        val secondaryText = resolveText(secondary, secondaryWords)
-        val translationText = resolveText(translation, translationWords)
-        val romaText = normalizeText(roma)
-
-        val result = mutableListOf<String>()
-
+    private fun RichLyricLine.toLrcTexts(displayMode: Int) = buildList<Pair<String, List<LyricWord>?>> {
         if (DisplayMode.shouldShowOriginal(displayMode)) {
-            result.add(main)
-            result.add(secondaryText)
+            add(resolveText(text, words) to words)
+            add(resolveText(secondary, secondaryWords) to secondaryWords)
         }
         if (DisplayMode.shouldShowTranslation(displayMode)) {
-            result.add(translationText)
+            add(resolveText(translation, translationWords) to translationWords)
         }
         if (DisplayMode.shouldShowRomanization(displayMode)) {
-            result.add(romaText)
+            add(normalizeText(roma) to null)
         }
-
-        return result.filter { it.isNotBlank() }
-    }
+    }.filter { it.first.isNotBlank() }
 
     private fun resolveText(rawText: String?, words: List<LyricWord>?): String {
         val directText = normalizeText(rawText)

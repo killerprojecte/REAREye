@@ -255,6 +255,13 @@
     <string name="enable_music_control_force_update_desc">在曲目发生变化时强制更新音乐控件</string>
     <string name="lyric_extra_apps">沉浸式歌词额外应用</string>
     <string name="lyric_extra_apps_desc">系统已支持的应用无需添加。歌词由播放器或歌词服务提供，保存后重启背屏应用生效。</string>
+    <string name="lyric_word_mode">逐字歌词</string>
+    <string name="lyric_word_mode_desc">仅适用于沉浸式歌词。没有逐字时间信息时，按整行显示。</string>
+    <string name="lyric_aod_animation">息屏歌词动画</string>
+    <string name="lyric_aod_animation_desc">息屏时保留沉浸式歌词的滚动动画和已选的逐字高亮效果。开启后会增加耗电。</string>
+    <string name="lyric_word_off">关闭</string>
+    <string name="lyric_word_gradient">渐变高亮</string>
+    <string name="lyric_word_dynamic">灵动高亮</string>
     <string name="lyric_display_mode">歌词显示模式</string>
     <string name="lyric_display_mode_desc">仅在 Lyricon 的部分提供器中生效，选择背屏歌词中要显示的内容</string>
     <string name="lyric_display_mode_original">原文</string>
