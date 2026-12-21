@@ -236,8 +236,6 @@ object XposedModuleStatus {
 
     /**
      * 通过 API 102 service 流式覆盖 RemoteFile。
-     *
-     * RPP 可能达到几十 MB，UI 侧应使用此入口，避免再创建一个完整的 ByteArray。
      */
     fun writeRemoteFile(name: String, source: InputStream, expectedSize: Long = -1L): Boolean {
         val safeName = runCatching { RemoteFileName.requireValid(name) }

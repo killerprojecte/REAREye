@@ -43,7 +43,6 @@ import androidx.core.content.edit
 import hk.uwu.mixui.components.navigationBackdrop
 import hk.uwu.mixui.components.rememberNavigationBackdrop
 import hk.uwu.reareye.application.DefaultApplication
-import hk.uwu.reareye.ui.components.PresetPackDialog
 import hk.uwu.reareye.ui.components.SubscreenNotificationAccessPrompt
 import hk.uwu.reareye.ui.components.TargetAppVersionDialog
 import hk.uwu.mixui.motion.ArtVisibilityMotion
@@ -274,8 +273,6 @@ class MainActivity : ComponentActivity() {
             BackHandler(enabled = currentScreen == "store") {
                 currentScreen = "config"
             }
-            var showPresetPackDialog by remember { mutableStateOf(false) }
-            var presetPackRefreshToken by remember { mutableIntStateOf(0) }
             var navBarVisible by remember { mutableStateOf(false) }
             var configInAppListMode by remember { mutableStateOf(false) }
             var pendingConfigQuickManagerTarget by remember {
@@ -347,7 +344,7 @@ class MainActivity : ComponentActivity() {
                                     // Only page content opens Mary's sidebar. The sibling bottom
                                     // bar keeps its own pointer stream in either drag direction.
                                     .marySidebarPageGesture(marySidebarGestureHost,
-                                        enabled = currentScreen == "mary" && !showPresetPackDialog && !featureGuideVisible)
+                                        enabled = currentScreen == "mary" && !featureGuideVisible)
                                     .marySidebarBackground(marySidebarGestureHost)
                                     .then(
                                         if (enableNavigationGlass || backdrop.isQuickActionRecordingRequested) {
@@ -411,10 +408,6 @@ class MainActivity : ComponentActivity() {
                                         "home" -> Box(modifier = Modifier.fillMaxSize()) {
                                             HomeScreen(
                                                 bottomInnerPadding = stableBottomInset,
-                                                onOpenPresetPackDialog = {
-                                                    showPresetPackDialog = true
-                                                },
-                                                presetPackRefreshToken = presetPackRefreshToken,
                                             )
                                         }
 
@@ -492,9 +485,6 @@ class MainActivity : ComponentActivity() {
 
                                         "about" -> AboutScreen(
                                             bottomInnerPadding = stableBottomInset,
-                                            onOpenPresetPackDialog = {
-                                                showPresetPackDialog = true
-                                            },
                                         )
                                     }
                                 }
@@ -586,16 +576,10 @@ class MainActivity : ComponentActivity() {
                             }
 
                             MarySidebarPagePreview(marySidebarGestureHost,
-                                enabled = currentScreen == "mary" && !showPresetPackDialog && !featureGuideVisible)
+                                enabled = currentScreen == "mary" && !featureGuideVisible)
 
                             SubscreenNotificationAccessPrompt(
-                                enabled = !featureGuideVisible && !showPresetPackDialog,
-                            )
-
-                            PresetPackDialog(
-                                show = showPresetPackDialog,
-                                onDismissRequest = { showPresetPackDialog = false },
-                                onApplied = { presetPackRefreshToken++ },
+                                enabled = !featureGuideVisible,
                             )
 
                             if (featureGuideVisible && guideStep.action !in setOf(

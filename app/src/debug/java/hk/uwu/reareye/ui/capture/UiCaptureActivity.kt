@@ -30,9 +30,6 @@ import hk.uwu.reareye.ui.screen.HomeScreen
 import hk.uwu.reareye.ui.screen.HomeScreenSnapshot
 import hk.uwu.reareye.ui.screen.RearStoreRootContent
 import hk.uwu.reareye.hook.support.ModuleActivationState
-import hk.uwu.reareye.ui.components.PresetPackHomeSnapshot
-import hk.uwu.reareye.ui.components.PresetPackLocalSnapshot
-import hk.uwu.reareye.ui.components.PresetPackLocalStatus
 import hk.uwu.reareye.repository.rearstore.RearStoreListItem
 import hk.uwu.reareye.repository.rearstore.RearStoreAuthor
 import hk.uwu.reareye.R
@@ -72,7 +69,6 @@ class UiCaptureActivity : ComponentActivity() {
         private set
     var renderedDark = false
         private set
-    var aboutPresetOpenCount = 0
     var backPressCount = 0
         private set
     var themeSignature: List<Long> = emptyList()
@@ -187,7 +183,6 @@ private fun FixturePage(page: String, onBack: () -> Unit) {
                     activationState = ModuleActivationState.ACTIVE,
                     hasRootAccess = true,
                     latestCommitHash = hk.uwu.reareye.generated.AppProperties.GIT_HASH,
-                    presetPack = PresetPackHomeSnapshot(PresetPackLocalSnapshot(PresetPackLocalStatus.NOT_INSTALLED)),
                 )
             },
         )
@@ -222,9 +217,6 @@ private fun FixturePage(page: String, onBack: () -> Unit) {
                     description = "Production contributor row with wrapping text. ".repeat(5),
                 ) },
             ),
-            onOpenPresetPackDialog = {
-                (context as UiCaptureActivity).aboutPresetOpenCount++
-            },
         )
         "scripts" -> ScriptManagementScreen(onBack = back)
         "mary-settings-unconfigured" -> MarySettingsScreen(onBack = back)

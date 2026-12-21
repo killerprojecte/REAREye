@@ -258,7 +258,6 @@ private fun rememberSkeletonPulseAlpha(label: String): Float {
 @Composable
 fun AboutScreen(
     bottomInnerPadding: Dp = 0.dp,
-    onOpenPresetPackDialog: () -> Unit = {},
 ) {
     val contributorState by ContributorRepository.state.collectAsState()
     LaunchedEffect(Unit) { ContributorRepository.preload() }
@@ -267,7 +266,6 @@ fun AboutScreen(
         contributorState = contributorState,
         onLoadContributors = { ContributorRepository.ensureLoaded(force = false) },
         onRetryContributors = { ContributorRepository.ensureLoaded(force = true) },
-        onOpenPresetPackDialog = onOpenPresetPackDialog,
     )
 }
 
@@ -278,7 +276,6 @@ internal fun AboutScreenContent(
     bottomInnerPadding: Dp = 0.dp,
     onLoadContributors: () -> Unit = {},
     onRetryContributors: () -> Unit = {},
-    onOpenPresetPackDialog: () -> Unit = {},
 ) {
     val versionText = rememberVersionText()
     val lazyListState = rememberLazyListState()
@@ -395,7 +392,6 @@ internal fun AboutScreenContent(
                     animateRootContent = false
                     route = AboutRoute.Licenses
                 },
-                onOpenPresetPackDialog = onOpenPresetPackDialog,
             )
 
             AboutRoute.Contributors -> AboutSecondaryPage(
@@ -436,7 +432,6 @@ private fun AboutRootPage(
     animateEnter: Boolean,
     onOpenContributors: () -> Unit,
     onOpenLibraries: () -> Unit,
-    onOpenPresetPackDialog: () -> Unit,
 ) {
     val hazeState = rememberAcrylicHazeState()
     val gradientFadeDistancePx = with(LocalDensity.current) {
@@ -481,7 +476,6 @@ private fun AboutRootPage(
                     scrollProgress = scrollProgress,
                     lazyListState = lazyListState,
                     onOpenLibraries = onOpenLibraries,
-                    onOpenPresetPackDialog = onOpenPresetPackDialog,
                     animateEnter = animateEnter,
                 )
             }
@@ -526,7 +520,6 @@ private fun AboutRootContent(
     scrollProgress: Float,
     lazyListState: LazyListState,
     onOpenLibraries: () -> Unit,
-    onOpenPresetPackDialog: () -> Unit,
     animateEnter: Boolean,
 ) {
     val context = LocalContext.current
@@ -755,35 +748,6 @@ private fun AboutRootContent(
                         visualTokens = visualTokens,
                         animateEnter = animateEnter,
                     )
-
-                    Card(
-                        modifier = Modifier.textureBlur(
-                            backdrop = backdrop,
-                            shape = RoundedCornerShape(16.dp),
-                            blurRadius = 60.dp,
-                            noiseCoefficient = 0.001f,
-                            blendLayers = visualTokens.cardBlendColors,
-                            enabled = true,
-                        ),
-                        colors = CardDefaults.defaultColors(
-                            Color.Transparent,
-                            Color.Transparent,
-                        ),
-                    ) {
-                        ListItem(
-                            animateContentSize = true,
-                            title = stringResource(R.string.preset_pack_title),
-                            summary = stringResource(R.string.preset_pack_summary),
-                            onClick = onOpenPresetPackDialog,
-                            endActions = {
-                                Icon(
-                                    imageVector = UiIcons.Download,
-                                    tint = colorScheme.onSurface,
-                                    contentDescription = null,
-                                )
-                            },
-                        )
-                    }
 
                     Column(
                         verticalArrangement = Arrangement.spacedBy(AboutCardSpacing),

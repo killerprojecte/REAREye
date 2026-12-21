@@ -59,12 +59,7 @@ import hk.uwu.reareye.R
 import hk.uwu.reareye.generated.AppProperties
 import hk.uwu.reareye.hook.support.ModuleActivationState
 import hk.uwu.reareye.hook.support.XposedModuleStatus
-import hk.uwu.reareye.ui.components.PresetPackHomeSnapshot
-import hk.uwu.reareye.ui.components.PresetPackLocalStatus
-import hk.uwu.reareye.ui.components.PresetPackStatusCard
-import hk.uwu.reareye.ui.components.isNewerThan
 import hk.uwu.mixui.motion.ArtVisibilityMotion
-import hk.uwu.reareye.ui.components.rememberPresetPackHomeSnapshot
 import hk.uwu.reareye.ui.config.ConfigKeys
 import hk.uwu.reareye.ui.config.PrefsManager.Companion.getPrefsManager
 import hk.uwu.reareye.ui.easteregg.EasterEggManager
@@ -257,7 +252,6 @@ data class HomeScreenSnapshot(
     val activationState: ModuleActivationState,
     val hasRootAccess: Boolean,
     val latestCommitHash: String?,
-    val presetPack: PresetPackHomeSnapshot,
     val themeMode: AppThemeMode = AppThemeMode.default,
 )
 
@@ -265,8 +259,6 @@ data class HomeScreenSnapshot(
 @Composable
 fun HomeScreen(
     bottomInnerPadding: Dp = 0.dp,
-    onOpenPresetPackDialog: () -> Unit = {},
-    presetPackRefreshToken: Any? = Unit,
     snapshot: HomeScreenSnapshot? = null,
     // Offline hosts inject callbacks explicitly; snapshot alone still cannot run root actions.
     quickActionOverride: ((Int) -> Unit)? = null,
@@ -279,11 +271,6 @@ fun HomeScreen(
     val prefsManager = remember(snapshot) { if (snapshot == null) context.getPrefsManager() else null }
     val coroutineScope = rememberCoroutineScope()
     val easterEggToastHolder = remember { ToastHolder() }
-    val presetPackHomeSnapshot = snapshot?.presetPack ?: rememberPresetPackHomeSnapshot(presetPackRefreshToken)
-    val presetPackSnapshot = presetPackHomeSnapshot.local
-    val presetPackUpdateAvailable = presetPackHomeSnapshot.latest?.isNewerThan(
-        presetPackSnapshot.installed?.manifest?.packVersion,
-    ) == true
 
     var latestCommitHash by remember(snapshot) { mutableStateOf(snapshot?.latestCommitHash) }
     var isCheckingUpdate by remember(snapshot) { mutableStateOf(false) }
@@ -507,19 +494,6 @@ fun HomeScreen(
                         latestHash = latestCommitHash?.take(7).orEmpty(),
                         useMonetColors = useMonetStatusColors,
                         onOpenRelease = if (snapshot == null) null else ({ }),
-                    )
-                }
-
-                if (presetPackSnapshot.status == PresetPackLocalStatus.NOT_INSTALLED ||
-                    presetPackSnapshot.status == PresetPackLocalStatus.INVALID ||
-                    presetPackUpdateAvailable
-                ) {
-                    PresetPackStatusCard(
-                        snapshot = presetPackSnapshot,
-                        updateAvailable = presetPackUpdateAvailable,
-                        latestVersion = presetPackHomeSnapshot.latest?.version,
-                        useMonetColors = useMonetStatusColors,
-                        onClick = onOpenPresetPackDialog,
                     )
                 }
             }

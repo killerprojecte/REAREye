@@ -96,8 +96,7 @@ The following remain outside this first fixture host:
 - MainActivity integrated shell/bottom navigation, activation/version gates and
   all onboarding pages. These require a provisioned device or an explicit
   separately scoped integration fixture; production gates must not be bypassed.
-- Home: direct Xposed activation status, root probes, preset-pack repository and
-  update lookups are not injected.
+- Home: direct Xposed activation status, root probes and update lookups are not injected.
 - Full ConfigScreen/category/search/favorites flows: context-created remote prefs
   and navigation state are not injected by the guide fixture.
 - RearStore listing/detail/download/install and wallpaper/template editors:

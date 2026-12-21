@@ -1,6 +1,5 @@
 package hk.uwu.reareye.hook.scopes.thememanager
 
-import hk.uwu.reareye.hook.preset.PresetPackFilesHook
 import hk.uwu.reareye.hook.scopes.Scope
 import hk.uwu.reareye.hook.scopes.thememanager.modules.AiGeneratedAppDeviceHook
 import hk.uwu.reareye.hook.scopes.thememanager.modules.RearWallpaperThemeManagerSyncHook
@@ -24,7 +23,6 @@ class ThemeManagerScope : RoxyHooker(), Scope {
             UnmuteVideoWallpaperHook(),
             RearWallpaperThemeManagerSyncHook(),
             AiGeneratedAppDeviceHook(),
-            PresetPackFilesHook(),
         ).forEach(::loadHooker)
     }
 }

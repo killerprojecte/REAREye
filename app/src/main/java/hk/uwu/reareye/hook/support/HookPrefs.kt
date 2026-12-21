@@ -80,7 +80,7 @@ interface HookPrefs {
     fun writeRemoteFile(name: String, bytes: ByteArray): Boolean =
         error("RemoteFile write is unavailable for this HookPrefs implementation: $name")
 
-    /** UI/service 以流方式写入 RemoteFile，避免把大型资源包整体读入内存。 */
+    /** UI/service 以流方式写入 RemoteFile，避免把大文件整体读入内存。 */
     fun writeRemoteFile(name: String, source: InputStream, expectedSize: Long = -1L): Boolean =
         error("RemoteFile streaming write is unavailable for this HookPrefs implementation: $name")
 

@@ -250,7 +250,6 @@ class RealPageCaptureTest {
                     if (page == "home-offline") {
                         assertVisibleText("REAREye")
                         compose.onNodeWithText(activity!!.get().getString(hk.uwu.reareye.R.string.home_status_working), useUnmergedTree = true).assertIsDisplayed()
-                        compose.onNodeWithText(activity!!.get().getString(hk.uwu.reareye.R.string.preset_pack_missing_title), useUnmergedTree = true).assertIsDisplayed()
                     }
                     if (page == "store-catalog") {
                         assertVisibleText(activity!!.get().getString(hk.uwu.reareye.R.string.store_navigation))
@@ -783,10 +782,6 @@ class RealPageCaptureTest {
                 assertTitleInk(false)
                 save(folder, "root-returned-$pass.png")
             }
-            val preset = context.getString(hk.uwu.reareye.R.string.preset_pack_title)
-            rootItem(preset)
-            compose.onNodeWithText(preset).performClick()
-            org.junit.Assert.assertEquals(1, context.aboutPresetOpenCount)
             val contributors = context.getString(hk.uwu.reareye.R.string.credits_contributors_title)
             rootItem(contributors)
             compose.onNodeWithText(contributors).performClick()
@@ -833,7 +828,7 @@ class RealPageCaptureTest {
             File(folder, "evidence.txt").writeText(
                 "Actual About production route tree with deterministic contributor data.\n" +
                 "Robolectric native graphics; not physical-device GPU evidence.\n" +
-                "Covers native header routes, long rows, bundled library list and preset callback.\n")
+                "Covers native header routes, long rows and bundled library list.\n")
         }
     }
 

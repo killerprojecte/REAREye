@@ -34,9 +34,6 @@ import hk.uwu.mixui.MixUiBackend
 import hk.uwu.mixui.MixUiHost
 import hk.uwu.reareye.R
 import hk.uwu.reareye.hook.support.ModuleActivationState
-import hk.uwu.reareye.ui.components.PresetPackHomeSnapshot
-import hk.uwu.reareye.ui.components.PresetPackLocalSnapshot
-import hk.uwu.reareye.ui.components.PresetPackLocalStatus
 import hk.uwu.reareye.ui.screen.HomeScreen
 import hk.uwu.reareye.ui.screen.HomeScreenSnapshot
 import org.junit.After
@@ -59,7 +56,6 @@ import java.io.File
 class HomeNativeTitleTest {
     @get:Rule val compose = createEmptyComposeRule()
     private var activity: ActivityController<ComponentActivity>? = null
-    private var presetOpens = 0
     private val quickActions = mutableListOf<Int>()
     private var observedStatusBarInset = 0
 
@@ -75,7 +71,6 @@ class HomeNativeTitleTest {
         mochiStyle: MixMochiStyle = MixMochiStyle.Default,
     ) {
         compose.mainClock.autoAdvance = false
-        presetOpens = 0
         quickActions.clear()
         compose.runOnUiThread {
             activity?.close()
@@ -89,15 +84,11 @@ class HomeNativeTitleTest {
                     Box(Modifier.fillMaxSize()) {
                         HomeScreen(
                             bottomInnerPadding = 96.dp,
-                            onOpenPresetPackDialog = { presetOpens++ },
                             quickActionOverride = if (quickMenu) ({ quickActions += it }) else null,
                             snapshot = HomeScreenSnapshot(
                                 activationState = ModuleActivationState.ACTIVE,
                                 hasRootAccess = true,
                                 latestCommitHash = "123abcd",
-                                presetPack = PresetPackHomeSnapshot(
-                                    PresetPackLocalSnapshot(PresetPackLocalStatus.NOT_INSTALLED),
-                                ),
                             ),
                         )
                         // MainActivity supplies the measured overlay height including its inset.
@@ -175,16 +166,9 @@ class HomeNativeTitleTest {
         }
     }
 
-    @Test fun actualHomeReachesLastRowAboveOverlayAndPreservesPresetCallback() {
+    @Test fun actualHomeReachesLastRowAboveOverlay() {
         for (backend in MixUiBackend.entries) for (bottomInset in listOf(24, 48)) {
             open(backend, dark = false, bottomInset = bottomInset)
-            val preset = compose.onNode(hasClickAction() and
-                hasAnyDescendant(hasText(label(R.string.preset_pack_missing_title))), useUnmergedTree = true)
-            preset.performScrollTo()
-            frames()
-            repeat(2) { preset.performClick(); frames() }
-            assertEquals("The production preset callback is retained", 2, presetOpens)
-
             scroll(10000f)
             val latest = compose.onNodeWithText("123abcd", useUnmergedTree = true)
             latest.assertIsDisplayed()
