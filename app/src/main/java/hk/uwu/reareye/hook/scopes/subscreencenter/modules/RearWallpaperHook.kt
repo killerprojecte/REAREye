@@ -3305,7 +3305,7 @@ class RearWallpaperHook : RoxyHooker() {
             throw IllegalStateException("main panel has invalid size")
         }
         return createBitmap(width, height).also { bitmap ->
-            view.draw(Canvas(bitmap))
+            view.drawOnSoftwareCanvas(Canvas(bitmap))
         }
     }
 

@@ -195,7 +195,7 @@ internal object SubscreenWidgetOffscreenRenderer {
     private fun captureBitmap(view: View): Bitmap {
         check(view.width > 0 && view.height > 0) { "Offscreen render host has invalid size" }
         return createBitmap(view.width, view.height).also { bitmap ->
-            view.draw(Canvas(bitmap))
+            view.drawOnSoftwareCanvas(Canvas(bitmap))
         }
     }
 

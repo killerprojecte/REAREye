@@ -25,6 +25,7 @@ import com.highcapable.kavaref.KavaRef.Companion.resolve
 import com.highcapable.kavaref.condition.type.Modifiers
 import hk.uwu.reareye.generated.AppProperties
 import hk.uwu.reareye.hook.hostbridge.HookHostBridgeBootstrapRegistry
+import hk.uwu.reareye.hook.scopes.subscreencenter.modules.withSoftwareImageBitmaps
 import hk.uwu.reareye.hook.support.ReloadableReceiverRegistration
 import hk.uwu.reareye.hook.support.YLog
 import hk.uwu.reareye.hook.support.assessInstanceAdoption
@@ -181,6 +182,8 @@ class RearWidgetHook : RoxyHooker() {
             "SSC_SMART_ASSISTANT_PANEL_HOLDER_LIST_FIELD"
         private const val SMART_ASSISTANT_PANEL_MANAGER_FIELD_CACHE_KEY =
             "SSC_SMART_ASSISTANT_PANEL_MANAGER_FIELD"
+        private const val SMART_ASSISTANT_PANEL_DARK_VIEW_METHOD_CACHE_KEY =
+            "SSC_SMART_ASSISTANT_PANEL_DARK_VIEW_METHOD"
         private const val SMART_ASSISTANT_PANEL_REFRESH_METHOD_CACHE_KEY =
             "SSC_SMART_ASSISTANT_PANEL_REFRESH_METHOD"
         private const val CHANNEL_SCENE_PREFIX = "CH:"
@@ -399,6 +402,9 @@ class RearWidgetHook : RoxyHooker() {
             val smartAssistantPanelRef =
                 "com.xiaomi.subscreencenter.SmartAssistantPanel".toClass().resolve()
 
+            runCatching { hookPanelColorSampling() }.onFailure {
+                YLog.warn("[$TAG] Cannot install panel color sampling fix", it)
+            }
             listOf(1, 2, 3).forEach { constructorParamCount ->
                 runCatching {
                     smartAssistantPanelRef.firstConstructor {
@@ -1497,6 +1503,45 @@ class RearWidgetHook : RoxyHooker() {
                 }
             }.singleOrNull()
         }?.takeIf { it.isNotBlank() }
+    }
+
+    private fun PackageScope.hookPanelColorSampling() {
+        val point = resolveCachedMethodPoint(SMART_ASSISTANT_PANEL_DARK_VIEW_METHOD_CACHE_KEY) {
+            findMethod {
+                matcher {
+                    declaredClass = "com.xiaomi.subscreencenter.SmartAssistantPanel"
+                    paramCount(0)
+                    returnType = "void"
+                    usingStrings("darkView = ")
+                }
+            }.singleOrNull()
+        }
+        val panelClass = point.className.toClass()
+        val holders = panelClass.getDeclaredField(resolveSmartAssistantPanelHolderListFieldName())
+            .apply { isAccessible = true }
+        val widgetClass = resolveNotificationWidgetBaseClassName().toClass()
+        val content = widgetClass.declaredFields.single { it.type == View::class.java }
+            .apply { isAccessible = true }
+        val darkView = widgetClass.declaredMethods.single {
+            it.parameterCount == 0 && it.returnType == Int::class.javaObjectType
+        }.apply { isAccessible = true }
+
+        panelClass.resolve().firstMethod {
+            name = point.methodName
+            parameterCount = 0
+        }.hook {
+            replaceUnit {
+                // The panel samples only the middle holder, not its siblings or snapshot overlay.
+                val holder = (holders.get(instance) as List<*>).getOrNull(1)
+                val widget = resolveSmartAssistantHolderWidget(holder, widgetClass)
+                val view = widget?.let { content.get(it) as? View }
+                if (view == null || view.visibility != View.VISIBLE || darkView.invoke(widget) != null) {
+                    callOriginal()
+                } else if (!view.withSoftwareImageBitmaps { callOriginal() }) {
+                    YLog.warn("[$TAG] Skipped panel color sampling: hardware bitmap copy failed")
+                }
+            }
+        }
     }
 
     private fun PackageScope.resolveSmartAssistantPanelRefreshMethod(): DexKitMethodInjectionPoint {
@@ -3327,9 +3372,11 @@ class RearWidgetHook : RoxyHooker() {
         error("notification widget extra changed method not found: ${widget.javaClass.name}")
     }
 
-    private fun PackageScope.resolveSmartAssistantHolderWidget(holder: Any?): Any? {
+    private fun PackageScope.resolveSmartAssistantHolderWidget(
+        holder: Any?,
+        baseClass: Class<*> = resolveNotificationWidgetBaseClassName().toClass(),
+    ): Any? {
         val target = holder ?: return null
-        val baseClass = resolveNotificationWidgetBaseClassName().toClass()
         var current: Class<*>? = target.javaClass
         while (current != null && current != Any::class.java) {
             current.declaredFields.forEach { field ->
