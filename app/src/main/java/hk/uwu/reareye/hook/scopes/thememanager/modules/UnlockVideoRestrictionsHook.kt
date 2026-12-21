@@ -625,16 +625,22 @@ class UnlockVideoRestrictionsHook : RoxyHooker() {
             bridge = bridge,
             cacheKey = VIDEO_EDIT_FPS_LIMIT_METHOD_CACHE_KEY,
         ) {
-            // DexKit source anchor:
-            // .tmp-ref/thememanager-jadx/sources/com/android/thememanager/videoedit/VideoEditActivity.java:110
-            // VideoEditActivity.zy.run() builds ExportConfig and caps fps at 30.
+            // 11.6.0.0 dropped the export path log but still reads the source FPS before capping it.
             findMethod {
                 searchPackages("com.android.thememanager.videoedit")
                 matcher {
                     name = "run"
                     paramCount(0)
                     returnType = "void"
-                    usingStrings("ExportConfig %s", "export videopath is ")
+                    usingStrings("ExportConfig %s")
+                    invokeMethods {
+                        add {
+                            declaredClass = "com.xiaomi.milab.videosdk.FrameRetriever"
+                            name = "getFPS"
+                            paramCount(0)
+                            returnType = "float"
+                        }
+                    }
                 }
             }.singleOrNull()
         } ?: error("Failed to find edit fps limit method")
