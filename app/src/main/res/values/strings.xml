@@ -752,6 +752,8 @@
     <string name="home_easter_egg_mifans_activated">I\'m truly impressed by Xiaomi</string>
     <string name="lyric_remove_native_lyrics">Remove lyrics provided by the native API</string>
     <string name="lyric_remove_native_lyrics_desc">Lyrics information provided through Xiaomi lyrics metadata will be removed</string>
+    <string name="lyric_title_from_provider">Get title from lyric getter</string>
+    <string name="lyric_title_from_provider_desc">Use the title and artist from the currently selected lyric getter instead of media metadata polluted by Bluetooth lyrics</string>
     <string name="lyric_skip_unchanged_title_update">Skip title-only metadata updates</string>
     <string name="lyric_skip_unchanged_title_update_desc">When media id is unchanged and only the track title differs, ignore this metadata update to avoid Bluetooth lyric title churn</string>
     <string name="lyric_take_over_builtin_handling">Take over built-in lyric handling logic</string>
