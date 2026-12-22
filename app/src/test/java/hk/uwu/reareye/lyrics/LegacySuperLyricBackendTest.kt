@@ -60,7 +60,7 @@ class LegacySuperLyricBackendTest {
                 .setLyric(SuperLyricLine("line")).setTranslation(SuperLyricLine("translation")))
         }
         assertEquals(Receiver.RegisterResult.OK, backend.register(lyrics::add, {}))
-        assertEquals(SuperLyricSnapshot(SuperLyricSession("player", null), "line", "translation"),
+        assertEquals(SuperLyricSnapshot(SuperLyricSession("player", null), null, null, "line", "translation"),
             lyrics.single())
         assertTrue(backend.unregister())
         assertNull(manager.listener)

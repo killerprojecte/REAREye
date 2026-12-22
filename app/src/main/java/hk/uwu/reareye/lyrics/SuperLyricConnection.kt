@@ -179,9 +179,9 @@ internal class ModernSuperLyricBackend(private val receiver: Receiver) : SuperLy
             document = lyric
         }
         if (rows.size < 2) return SuperLyricSnapshot(
-            session, current?.text, current?.translation, words = current?.words.orEmpty(),
+            session, lyric.title, lyric.artist, current?.text, current?.translation, words = current?.words.orEmpty(),
         )
-        return SuperLyricSnapshot(session, current?.text, current?.translation, rows, index, position)
+        return SuperLyricSnapshot(session, lyric.title, lyric.artist, current?.text, current?.translation, rows, index, position)
     }
 }
 
@@ -264,6 +264,7 @@ internal class LegacySuperLyricBackend(private val manager: ISuperLyricManager) 
 internal class LegacyLyricProjection {
     private var session: SuperLyricSession? = null
     private var lines: List<SuperLyricRow?>? = null
+    private var title: String? = null
     private var ambiguousLyricId: String? = null
 
     // latestLyric carries no publisher. A reused ID after a publisher switch cannot identify it.
@@ -279,7 +280,11 @@ internal class LegacyLyricProjection {
             incoming.publisher != previous?.publisher) {
             ambiguousLyricId = incoming.lyricId
         }
-        if (incoming != session || incoming.lyricId.isNullOrBlank()) lines = null
+        if (incoming != session || incoming.lyricId.isNullOrBlank()) {
+            lines = null
+            title = null
+        }
+        if (data.hasTitle() || data.hasAllLyrics()) title = data.title
         session = incoming
         if (data.hasAllLyrics()) {
             lines = data.allLyrics?.map { line: SuperLyricLine? ->
@@ -297,7 +302,8 @@ internal class LegacyLyricProjection {
         }
         val row = rows.getOrNull(index)
         return SuperLyricSnapshot(
-            incoming, direct?.text ?: row?.text, data.translation?.text ?: direct?.translation ?: row?.translation,
+            incoming, title, data.artist, direct?.text ?: row?.text,
+            data.translation?.text ?: direct?.translation ?: row?.translation,
             rows, index, data.position,
             words = row?.words?.takeIf { it.isNotEmpty() } ?: direct?.timedWords().orEmpty(),
         )
@@ -312,6 +318,7 @@ internal class LegacyLyricProjection {
         if (current.acceptsStop(stopped)) {
             session = null
             lines = null
+            title = null
         }
     }
 }

@@ -32,6 +32,8 @@ internal data class SuperLyricRow(
 
 internal data class SuperLyricSnapshot(
     val session: SuperLyricSession,
+    val title: String?,
+    val artist: String?,
     val text: String?,
     val translation: String?,
     val rows: List<SuperLyricRow?> = emptyList(),

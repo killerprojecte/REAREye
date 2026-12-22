@@ -52,7 +52,7 @@ class SuperLyricSnapshotTest {
 
     @Test
     fun unknownPublisherStillHasSessionOwnership() {
-        val snapshot = SuperLyricSnapshot(SuperLyricSession(null, "track"), null, null)
+        val snapshot = SuperLyricSnapshot(SuperLyricSession(null, "track"), null, null, null, null)
         assertEquals("track", snapshot.session.lyricId)
         assertTrue(snapshot.session.acceptsStop(SuperLyricSession(null, "track")))
     }
@@ -91,5 +91,5 @@ class SuperLyricSnapshotTest {
     }
 
     private fun snapshot(text: String?, translation: String? = null) =
-        SuperLyricSnapshot(session, text, translation)
+        SuperLyricSnapshot(session, title = null, artist = null, text, translation)
 }

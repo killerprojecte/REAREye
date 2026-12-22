@@ -70,6 +70,9 @@ class LyriconHook : RoxyHooker() {
     private var lastLyricId: String? = null
 
     @Volatile
+    private var lyriconTitle: String? = null
+
+    @Volatile
     private var lastLyricLrc: String = ""
 
     @Volatile
@@ -168,6 +171,7 @@ class LyriconHook : RoxyHooker() {
         if (tickerCleanupSucceeded && cancellationBarrierSucceeded) elements.clear()
         latestLyricLrc = ""
         lastLyricId = null
+        lyriconTitle = null
         lastLyricLrc = ""
         currentProvider = null
         return success
@@ -292,6 +296,7 @@ class LyriconHook : RoxyHooker() {
                     }
                     unregisterSuperLyric()
                     latestSuperLyric = null
+                    lyriconTitle = null
                     YLog.debug("Terminated music lyric services")
                 }
             })
@@ -480,54 +485,35 @@ class LyriconHook : RoxyHooker() {
                     }.get() ?: return@before
                     elements.addIfAbsent(i)
                     val previousMetadata = i.readField<MediaMetadata>("mMetadata")
-                    if (metadata == null || (previousMetadata != null && !isSameTrack(previousMetadata, metadata))) {
+                    if (metadata == null) {
                         releaseTrackLyrics(i)
+                        return@before
                     }
-                    val moreDebug = hookPrefs.getBoolean(ConfigKeys.MORE_DEBUG, false)
                     val removeNativeLyric =
                         hookPrefs.getBoolean(ConfigKeys.HOOK_REMOVE_NATIVE_LYRIC_SUPPORT, false)
-                    val skipTitleOnlyUpdate =
-                        hookPrefs.getBoolean(
-                            ConfigKeys.HOOK_SKIP_UNCHANGED_MEDIA_TITLE_UPDATE,
-                            false
-                        )
-                    if (!removeNativeLyric && !skipTitleOnlyUpdate) return@before
-                    val metadataForUpdate = if (
-                        removeNativeLyric && metadata != null
-                    ) {
-                        val builder = MediaMetadata.Builder(metadata)
-                        if (moreDebug) {
-                            YLog.debug("Native lyric [0]: ${metadata.getString(XIAOMI_LYRIC_METADATA)}")
-                            YLog.debug(
-                                "Native lyric [1]: ${
-                                    metadata.getString(
-                                        XIAOMI_LYRIC_DESCRIPTION_METADATA
-                                    )
-                                }"
-                            )
-                        }
-                        builder.putString(XIAOMI_LYRIC_METADATA, null)
-                        builder.putString(XIAOMI_LYRIC_DESCRIPTION_METADATA, null)
-                        if (moreDebug) {
-                            YLog.debug("Force removed native lyric data")
-                        }
-                        builder.build()
-                    } else {
-                        metadata
+                    val skipTitleOnlyUpdate = hookPrefs.getBoolean(
+                        ConfigKeys.HOOK_SKIP_UNCHANGED_MEDIA_TITLE_UPDATE, false
+                    )
+                    val moreDebug = hookPrefs.getBoolean(ConfigKeys.MORE_DEBUG, false)
+                    if (removeNativeLyric && moreDebug) {
+                        YLog.debug("Native lyric [0]: ${metadata.getString(XIAOMI_LYRIC_METADATA)}")
+                        YLog.debug("Native lyric [1]: ${metadata.getString(MediaMetadata.METADATA_KEY_DISPLAY_DESCRIPTION)}")
                     }
-                    if (skipTitleOnlyUpdate) {
-                        if (shouldSkipTitleOnlyMetadataUpdate(
-                                previousMetadata,
-                                metadataForUpdate
-                            )
-                        ) {
-                            if (moreDebug) {
-                                YLog.debug("Skip metadata update: mediaId unchanged and only title changed")
-                            }
-                            resultNull()
-                            return@before
-                        }
+                    val metadataForUpdate = metadata.forMusicControl(
+                        previous = previousMetadata,
+                        skipTitleOnlyUpdate = skipTitleOnlyUpdate,
+                        lyricTitle = latestSuperLyric?.title ?: lyriconTitle,
+                        removeNativeLyric = removeNativeLyric,
+                    )
+                    if (metadataForUpdate == null) {
+                        if (moreDebug) YLog.debug("Skip metadata update: mediaId unchanged and only title changed")
+                        resultNull()
+                        return@before
                     }
+                    if (previousMetadata != null && !isSameTrack(previousMetadata, metadataForUpdate)) {
+                        releaseTrackLyrics(i)
+                    }
+                    if (metadataForUpdate === metadata) return@before
                     // Let RoxyHook continue the call chain; callOriginal bypasses other hooks.
                     args(0).set(metadataForUpdate)
                 }
@@ -669,44 +655,6 @@ class LyriconHook : RoxyHooker() {
         }
     }
 
-    private fun PackageScope.shouldSkipTitleOnlyMetadataUpdate(
-        previousMetadata: MediaMetadata?,
-        nextMetadata: MediaMetadata?
-    ): Boolean {
-        if (previousMetadata == null || nextMetadata == null) {
-            return false
-        }
-        val previousToken = buildMetadataCompareToken(previousMetadata)
-        val nextToken = buildMetadataCompareToken(nextMetadata)
-        if (previousToken.mediaId.isNullOrEmpty() || previousToken.mediaId != nextToken.mediaId) {
-            return false
-        }
-        if (previousToken.title == nextToken.title) {
-            return false
-        }
-        return true
-    }
-
-    private fun PackageScope.buildMetadataCompareToken(metadata: MediaMetadata): MetadataCompareToken {
-        return MetadataCompareToken(
-            mediaId = metadata.description.mediaId,
-            title = resolveTrackTitle(metadata)
-        )
-    }
-
-    private fun PackageScope.resolveTrackTitle(metadata: MediaMetadata): String? {
-        val customTitle = metadata.getString(METADATA_CUSTOM_TITLE).normalizedMetadataText()
-        return if (customTitle.isNullOrEmpty()) {
-            metadata.getString(METADATA_TITLE).normalizedMetadataText()
-        } else {
-            customTitle
-        }
-    }
-
-    private fun String?.normalizedMetadataText(): String? {
-        return this?.trim()
-    }
-
     private fun PackageScope.isPackageInstalled(context: Context, pkg: String): Boolean {
         return runCatching {
             val pm = context.packageManager
@@ -717,6 +665,7 @@ class LyriconHook : RoxyHooker() {
     private fun PackageScope.createLyricListener(): ActivePlayerListener {
         return object : ActivePlayerListener {
             override fun onActiveProviderChanged(providerInfo: ProviderInfo?) {
+                if (currentProvider != providerInfo) lyriconTitle = null
                 currentProvider = providerInfo
                 if (hookPrefs.getBoolean(ConfigKeys.MORE_DEBUG, false)) {
                     YLog.debug("onProviderChanged $currentProvider")
@@ -724,6 +673,7 @@ class LyriconHook : RoxyHooker() {
             }
 
             override fun onSongChanged(song: Song?) {
+                lyriconTitle = song?.name
                 mainScope.launch {
                     songUpdate?.cancel()
                     if (song == null) {
@@ -826,7 +776,7 @@ class LyriconHook : RoxyHooker() {
         if (!previousId.isNullOrEmpty() && !nextId.isNullOrEmpty()) {
             return previousId == nextId
         }
-        return resolveTrackTitle(previous) == resolveTrackTitle(next) &&
+        return previous.trackTitle() == next.trackTitle() &&
                 previous.getString(MediaMetadata.METADATA_KEY_ARTIST) == next.getString(
             MediaMetadata.METADATA_KEY_ARTIST
         ) &&
@@ -1178,11 +1128,6 @@ class LyriconHook : RoxyHooker() {
             .replace("\n", "\r\n")
     }
 
-    private data class MetadataCompareToken(
-        val mediaId: String?,
-        val title: String?
-    )
-
     private class ManagedElementState {
         @Volatile var currentWords: List<Word>? = null
         var aodFrames: AodLyricFrames? = null
@@ -1237,11 +1182,6 @@ class LyriconHook : RoxyHooker() {
             "LYRICON_PROGRESS_UPDATE_RUNNABLE_CLASS"
         private const val TARGET_LYRICON_PACKAGE = "io.github.proify.lyricon"
         private const val LYRICON_CORE_PACKAGE = "io.github.proify.lyricon.core"
-        private const val METADATA_CUSTOM_TITLE = "android.media.metadata.CUSTOM_FIELD_TITLE"
-        private const val METADATA_TITLE = "android.media.metadata.TITLE"
-        private const val XIAOMI_LYRIC_METADATA = "android.media.metadata.LYRIC"
-        private const val XIAOMI_LYRIC_DESCRIPTION_METADATA =
-            "android.media.metadata.DISPLAY_DESCRIPTION"
         private const val DURATION_METADATA = "android.media.metadata.DURATION"
         private const val MIN_PROGRESS_INTERVAL_MS = 100L
     }
@@ -1259,4 +1199,40 @@ internal fun requestLyricUpdate(element: Any, frame: LyricFrame, previous: Lyric
         frame.next != previous.next || frame.nextNext != previous.nextNext
     val target = if (windowChanged) element.readSuperFieldValue("mRoot") ?: return else element
     target.asResolver().firstMethod { name = "requestUpdate"; superclass() }.invoke()
+}
+
+private const val METADATA_CUSTOM_TITLE = "android.media.metadata.CUSTOM_FIELD_TITLE"
+private const val XIAOMI_LYRIC_METADATA = "android.media.metadata.LYRIC"
+
+private fun MediaMetadata.trackTitle(): String? =
+    getString(METADATA_CUSTOM_TITLE)?.trim()?.takeIf { it.isNotEmpty() }
+        ?: getString(MediaMetadata.METADATA_KEY_TITLE)?.trim()
+
+/** A null result suppresses a title-only update when no authoritative title is available. */
+internal fun MediaMetadata.forMusicControl(
+    previous: MediaMetadata?,
+    skipTitleOnlyUpdate: Boolean,
+    lyricTitle: String?,
+    removeNativeLyric: Boolean,
+): MediaMetadata? {
+    val title = if (skipTitleOnlyUpdate) lyricTitle?.trim()?.takeIf { it.isNotEmpty() } else null
+    if (skipTitleOnlyUpdate && title == null && previous != null) {
+        val mediaId = previous.description.mediaId
+        if (!mediaId.isNullOrEmpty() && mediaId == description.mediaId && previous.trackTitle() != trackTitle()) {
+            return null
+        }
+    }
+    val replaceTitle = title != null &&
+        (title != trackTitle() || title != getString(MediaMetadata.METADATA_KEY_TITLE)?.trim())
+    if (!replaceTitle && !removeNativeLyric) return this
+    val builder = MediaMetadata.Builder(this)
+    if (replaceTitle) {
+        builder.putString(MediaMetadata.METADATA_KEY_TITLE, title)
+        if (containsKey(METADATA_CUSTOM_TITLE)) builder.putString(METADATA_CUSTOM_TITLE, title)
+    }
+    if (removeNativeLyric) {
+        builder.putString(XIAOMI_LYRIC_METADATA, null)
+        builder.putString(MediaMetadata.METADATA_KEY_DISPLAY_DESCRIPTION, null)
+    }
+    return builder.build()
 }

@@ -18,7 +18,7 @@ import org.junit.Test
 
 class SuperLyricConnectionTest {
     private val session = SuperLyricSession("player", "song")
-    private val snapshot = SuperLyricSnapshot(session, "original", "translation")
+    private val snapshot = SuperLyricSnapshot(session, "title", "", "original", "translation")
 
     private class FakeBackend : SuperLyricConnection.Backend {
         lateinit var lyric: (SuperLyricSnapshot) -> Unit
@@ -230,6 +230,7 @@ class SuperLyricConnectionTest {
         receiver.replay = view(1, 2500L)
         val received = mutableListOf<SuperLyricSnapshot>()
         SuperLyricConnection(received::add, {}) { ModernSuperLyricBackend(receiver) }.register()
+        assertEquals("title", received.single().title)
         val frames = SuperLyricFrames()
         assertEquals(LyricFrame(1, "two", "one", "three", "four", "one", "three\r\nfour", 0.5),
             frames.render(received.single(), false))
@@ -291,8 +292,8 @@ class SuperLyricConnectionTest {
         for (index in listOf(-1, 1)) {
             receiver.listener.onLyric(LyricView(lyric, index, 0L, 1f, null, "player"))
         }
-        assertEquals(listOf(SuperLyricSnapshot(session, null, null),
-            SuperLyricSnapshot(session, null, null)), received)
+        val emptyLine = snapshot.copy(text = null, translation = null)
+        assertEquals(listOf(emptyLine, emptyLine), received)
         assertTrue(stops.isEmpty())
     }
 
@@ -306,14 +307,18 @@ class SuperLyricConnectionTest {
 
     @Test fun legacyFullAndIndexOnlyPacketsUseMatchingDocumentAndInlineTranslation() {
         val projector = LegacyLyricProjection()
-        val full = SuperLyricData().setLyricId("song").setAllLyrics(arrayOf(
+        val full = SuperLyricData().setLyricId("song").setTitle("Song title").setAllLyrics(arrayOf(
             SuperLyricLine("one"), SuperLyricLine("two").setTranslation("translated two"),
         )).setCurrentLyricIndex(0)
         assertEquals("one", projector.project("player", full).text)
         val delta = SuperLyricData().setLyricId("song").setCurrentLyricIndex(1)
-        assertEquals("two", projector.project("player", delta).text)
-        assertEquals("translated two", projector.project("player", delta).translation)
-        assertNull(projector.project("other player", delta).text)
+        val updated = projector.project("player", delta)
+        assertEquals("Song title", updated.title)
+        assertEquals("two", updated.text)
+        assertEquals("translated two", updated.translation)
+        val other = projector.project("other player", delta)
+        assertNull(other.text)
+        assertNull(other.title)
     }
 
     @Test fun legacyPositionOnlyDeltaResolvesMatchingTimedDocument() {
