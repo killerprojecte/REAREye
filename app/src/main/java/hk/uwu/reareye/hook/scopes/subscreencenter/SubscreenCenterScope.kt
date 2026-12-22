@@ -11,7 +11,7 @@ import hk.uwu.reareye.hook.scopes.subscreencenter.modules.UnlimitedSubscreenAppL
 import hk.uwu.reareye.hook.scopes.subscreencenter.modules.VideoLoopModule
 import hk.uwu.reareye.hook.scopes.subscreencenter.modules.VideoProgressResumeModule
 import hk.uwu.reareye.hook.scopes.subscreencenter.modules.VideoVolumeHook
-import hk.uwu.reareye.hook.scopes.subscreencenter.modules.lyrics.LyriconHook
+import hk.uwu.reareye.hook.scopes.subscreencenter.modules.lyrics.MusicLyricHook
 import hk.uwu.reareye.hook.scopes.subscreencenter.modules.maml.MamlCardScopeHook
 import hk.uwu.reareye.hook.scopes.subscreencenter.modules.maml.MamlElementHook
 import hk.uwu.reareye.hook.scopes.subscreencenter.modules.maml.data.MamlVariableBinderHook
@@ -45,7 +45,7 @@ class SubscreenCenterScope : RoxyHooker(), Scope {
             RearAppHook(),
             SystemUiNotificationBridgeHook(),
             SystemUiActivityHostHook(),
-            LyriconHook(),
+            MusicLyricHook(),
             VideoVolumeHook(),
             ExtraTimeTipHook(),
             PersonalAssistantBackScreenDeviceHook(),

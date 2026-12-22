@@ -1,6 +1,6 @@
 package hk.uwu.reareye.hook.scopes.subscreencenter.modules.lyrics
 
-import com.hchen.superlyricapi.model.Word
+import hk.uwu.reareye.lyrics.LyricWord
 import hk.uwu.reareye.hook.scopes.subscreencenter.modules.maml.MamlHostBridge.Companion.method
 import org.w3c.dom.Element
 
@@ -25,7 +25,7 @@ internal class AodLyricFrames(music: Class<*>) {
     private val visible = method(music, "isVisible")
     private val request = method(music, "requestFramerate", Float::class.javaPrimitiveType!!)
 
-    fun needed(element: Any, words: List<Word>?): Boolean {
+    fun needed(element: Any, words: List<LyricWord>?): Boolean {
         val vars = variables.invoke(element)
         fun value(key: String) = number.invoke(vars, key) as Double
         if (value("inAod") != 1.0 || value("isLyricPage") != 1.0 || value("pause_state") != 0.0) return false

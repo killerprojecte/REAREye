@@ -7,7 +7,7 @@ import android.graphics.Shader
 import android.os.SystemClock
 import android.text.StaticLayout
 import androidx.core.graphics.withSave
-import com.hchen.superlyricapi.model.Word
+import hk.uwu.reareye.lyrics.LyricWord
 import hk.uwu.reareye.hook.scopes.subscreencenter.modules.maml.MamlHostBridge.Companion.method
 import kotlin.math.sin
 
@@ -28,7 +28,7 @@ internal class WordLyricRenderer(text: Class<*>, private val dynamic: Boolean, p
     fun isCurrentLine(element: Any) = name.invoke(element) == "lyric_text2"
     fun musicControl(element: Any): Any? = find.invoke(root.invoke(element), "music_control")
 
-    fun draw(element: Any, canvas: Canvas, words: List<Word>): Boolean {
+    fun draw(element: Any, canvas: Canvas, words: List<LyricWord>): Boolean {
         val vars = variables.invoke(element)
         fun value(key: String) = number.invoke(vars, key) as Double
         if (value("isLyricPage") != 1.0) return false

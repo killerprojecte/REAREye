@@ -1,13 +1,33 @@
 package hk.uwu.reareye.hook.scopes.subscreencenter.modules.lyrics
 
+import hk.uwu.reareye.lyrics.LyricCursor
+import hk.uwu.reareye.lyrics.LyricFrame
+import hk.uwu.reareye.lyrics.LyricLine
+import hk.uwu.reareye.lyrics.LyricTimeline
+import hk.uwu.reareye.lyrics.LyricWord
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
 class ManagedLyricTimelineTest {
-    private val timeline = ManagedLyricTimeline(
-        intArrayOf(1000, 2000, 3000, 4000, 5000), listOf("一", "二", "三", "四", "五")
-    )
+    private val timeline = LyricTimeline(listOf("一", "二", "三", "四", "五").mapIndexed { i, text ->
+        LyricLine(text, (i + 1) * 1000L)
+    })
+
+    @Test fun providerIndexWinsEvenWithoutTimestampsAndWordsFollowTheLine() {
+        val words = listOf(LyricWord("two", 200, 300))
+        val indexed = LyricTimeline(listOf(
+            LyricLine("one"), LyricLine("two", 200, 300, words), LyricLine("three"),
+        ))
+        assertEquals(LyricFrame(1, "two", "one", "three", before = "one", after = "three",
+            progress = 0.5, words = words), indexed.frameOf(LyricCursor.Indexed(1, 250)))
+        val first = indexed.frameOf(LyricCursor.Indexed(0, 350))
+        assertEquals("one", first.current)
+        assertEquals(0.0, first.progress, 0.0)
+        assertEquals(emptyList<LyricWord>(), first.words)
+        assertEquals("one", indexed.frameOf(LyricCursor.Indexed(-1, 0)).next)
+        assertEquals(LyricFrame(), indexed.frameOf(LyricCursor.Indexed(3, 0)))
+    }
 
     @Test fun idleRendererWakesForEachLineButNotForProgressAlone() {
         val element = MusicElement()
@@ -92,7 +112,7 @@ class ManagedLyricTimelineTest {
     }
 
     @Test fun simultaneousTimestampsSelectTheLastMatchingLine() {
-        val sameTime = ManagedLyricTimeline(intArrayOf(50, 50, 150), listOf("a", "b", "c"))
+        val sameTime = LyricTimeline(listOf(LyricLine("a", 50), LyricLine("b", 50), LyricLine("c", 150)))
         assertEquals(LyricFrame(1, "b", "a", "c", before = "a", after = "c"), sameTime.frameAt(50, 0))
     }
 
